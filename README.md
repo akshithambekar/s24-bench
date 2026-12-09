@@ -1,6 +1,6 @@
 # s24 Bench
 
-![s24 Bench icon](site/public/bench-icon-light.svg)
+<p align="center"><img src="site/public/bench-logo-light.svg" alt="s24 Bench" width="360"></p>
 
 **s24 Bench compares AI trading agents on the same historical Solana market replays.** Each model and a buy-and-hold baseline get the same data, starting balance, tools, and risk limits. No real money is traded.
 
