@@ -321,3 +321,59 @@ details {
   content: "→ ";
   color: var(--muted);
 }
+
+#ranges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+#ranges > div {
+  border: 1px solid var(--line);
+  padding: 18px;
+  border-radius: 12px;
+}
+#ranges strong {
+  display: block;
+  margin-bottom: 12px;
+}
+.track {
+  height: 34px;
+  position: relative;
+  background: linear-gradient(
+    to right,
+    transparent calc(var(--zero) - 1px),
+    #62708d var(--zero),
+    transparent calc(var(--zero) + 1px)
+  );
+}
+.track:before {
+  content: "";
+  height: 1px;
+  background: #343e54;
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  top: 50%;
+}
+.track span {
+  height: 2px;
+  background: #bac4db;
+  position: absolute;
+  top: 50%;
+}
+.track button {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid var(--bg);
+  transform: translate(-50%, -50%);
+}
+.track button:hover,
+.track button:focus-visible {
+  outline: 2px solid white;
+  z-index: 1;
+}
+#chart {
+  cursor: crosshair;
+}

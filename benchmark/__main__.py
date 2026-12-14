@@ -51,7 +51,7 @@ def fetch():
     windows = {}
     for label, sign in [("Rising", -1), ("Falling", 1), ("Sideways", 0)]:
 
-        def score(w):
+        def score(w, sign=sign):
             r = w[-1][4] / w[7][1] - 1
             return r * sign if sign else abs(r)
 
@@ -66,6 +66,8 @@ def validate():
     if digest(DATA) != Path("datasets/sha256").read_text().strip():
         raise ValueError("Changed snapshot")
     windows = json.loads(DATA.read_text())["windows"]
+    if set(windows) != {"Rising", "Falling", "Sideways"}:
+        raise ValueError("Expected all three markets")
     seen = set()
     for w in windows.values():
         if len(w) != 28:
@@ -166,6 +168,12 @@ def ask(model, obs):
 def run(smoke):
     if not os.getenv("OPENROUTER_API_KEY"):
         raise SystemExit("Set OPENROUTER_API_KEY for fresh runs")
+    if os.getenv("ONLY") not in (None, "0", "1", "2") or os.getenv("REPS", "3") not in (
+        "1",
+        "2",
+        "3",
+    ):
+        raise SystemExit("ONLY must be 0, 1 or 2 and REPS must be 1, 2 or 3")
     catalog = {m["id"]: m for m in get(API + "models")["data"]}
     windows = validate()
     Path("work").mkdir(exist_ok=True)
@@ -202,8 +210,6 @@ def run(smoke):
                         entry = ask(model, obs)
                     except RuntimeError:
                         print("Paused", model, flush=True)
-                        if smoke:
-                            break
                         raise
                     entry.update(
                         latency=round(time.monotonic() - start, 2),

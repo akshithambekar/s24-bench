@@ -56,7 +56,7 @@ def export():
     runs = []
     for label, w in windows.items():
 
-        def add(model, rep, events):
+        def add(model, rep, events, label=label, w=w):
             runs.append(
                 dict(
                     model=model,

@@ -95,7 +95,88 @@ async function load() {
     button.dataset.label = label;
     $("#markets").append(button);
   }
+  const csv = [
+    "model,market,trial,net_return_pct,max_drawdown_pct,trades,blocked,block_pct,tokens,seconds",
+    ...runs.map((r) =>
+      [
+        r.model,
+        r.scenario,
+        r.rep,
+        r.net,
+        r.drawdown,
+        r.trades,
+        r.blocks,
+        r.trades + r.blocks ? (100 * r.blocks) / (r.trades + r.blocks) : "",
+        r.events.reduce((n, e) => n + (e.tokens || 0), 0),
+        r.events.reduce((n, e) => n + (e.latency || 0), 0),
+      ].join(","),
+    ),
+  ];
+  $("#csv").href = URL.createObjectURL(
+    new Blob([csv.join("\r\n")], { type: "text/csv" }),
+  );
+  function inspect(r) {
+    select.value = id(r);
+    select.onchange();
+    location.hash = "replay";
+    $("#replay").scrollIntoView();
+  }
+  function ranges() {
+    $("#ranges").replaceChildren();
+    for (const scenario of Object.keys(windows)) {
+      if (filter.selectedIndex && filter.value !== scenario) continue;
+      const card = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = scenario;
+      card.append(title);
+      const group = runs.filter((r) => r.scenario === scenario);
+      const values = group.map((r) => r.net);
+      const min = Math.floor(Math.min(...values, 0) / 5) * 5;
+      const max = Math.ceil(Math.max(...values, 0) / 5) * 5;
+      const x = (n) => 5 + (90 * (n - min)) / (max - min || 1);
+      for (const model of [...models, "Buy & hold"]) {
+        const trials = group.filter((r) => r.model === model);
+        if (!trials.length) continue;
+        const label = document.createElement("small");
+        label.textContent = name(model);
+        const track = document.createElement("div");
+        track.className = "track";
+        track.style.setProperty("--zero", x(0) + "%");
+        const line = document.createElement("span");
+        const positions = trials.map((r) => x(r.net));
+        line.style.left = Math.min(...positions) + "%";
+        line.style.width =
+          Math.max(...positions) - Math.min(...positions) + "%";
+        track.append(line);
+        for (const r of trials) {
+          const dot = document.createElement("button");
+          dot.title =
+            name(model) +
+            " · " +
+            scenario +
+            " · Trial " +
+            r.rep +
+            " · " +
+            pct(r.net);
+          dot.setAttribute("aria-label", dot.title);
+          dot.style.left = x(r.net) + "%";
+          dot.style.top =
+            50 + (trials.length === 1 ? 0 : (r.rep - 2) * 25) + "%";
+          dot.style.background = r.net >= 0 ? "#70dfbb" : "#ff9488";
+          dot.onclick = () => inspect(r);
+          track.append(dot);
+        }
+        card.append(label, track);
+      }
+      const axis = document.createElement("small");
+      axis.className = "row";
+      axis.innerHTML = "<span>" + min + "%</span><span>" + max + "%</span>";
+      card.append(axis);
+      $("#ranges").append(card);
+    }
+  }
   function table() {
+    ranges();
     document
       .querySelectorAll("#markets button")
       .forEach((b) =>
@@ -126,12 +207,7 @@ async function load() {
       const tr = $("tbody").insertRow(),
         b = document.createElement("button");
       b.textContent = name(r.m) + " ↗";
-      b.onclick = () => {
-        select.value = id(r.group[0]);
-        select.onchange();
-        location.hash = "replay";
-        $("#replay").scrollIntoView();
-      };
+      b.onclick = () => inspect(r.group[0]);
       tr.insertCell().append(b);
       for (const v of [
         pct(r.net),
@@ -312,6 +388,13 @@ async function load() {
     $("#download").download =
       name(r.model) + "-" + r.scenario + "-" + r.rep + ".json";
   }
+  $("#chart").onclick = (event) => {
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+      $("#chart").getScreenCTM().inverse(),
+    );
+    slider.value = Math.round((point.x * 21) / 775);
+    slider.oninput();
+  };
   slider.oninput = () => {
     stop();
     render();

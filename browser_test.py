@@ -27,11 +27,20 @@ if __name__ == "__main__":
         for width in [1280, 390]:
             page = b.new_page(viewport={"width": width, "height": 860})
             errors = []
-            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("pageerror", lambda e, errors=errors: errors.append(str(e)))
             page.goto(url)
             page.wait_for_selector("#chart polyline", timeout=5000)
             page.screenshot(path=f"work/{width}.png")
             assert page.evaluate("document.body.scrollWidth<=innerWidth")
+            with page.expect_download() as download:
+                page.locator("#csv").click()
+            assert "net_return_pct" in download.value.path().read_text()
+            page.locator(".track button").first.click()
+            assert page.locator("#runs").input_value().startswith("Rising/")
+            page.locator("#inputDetails summary").click()
+            assert page.locator("#candles tr").count() == 7
+            page.locator("#chart").click()
+            assert 1 < int(page.locator("input").input_value()) < 21
             page.locator("#markets button").nth(1).click()
             assert page.locator("#filter").input_value() == "Falling"
             page.locator("tbody button").first.click()

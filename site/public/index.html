@@ -59,10 +59,19 @@
           </table>
         </div>
         <small
-          >Returns and maximum drawdowns are means. Trades and rejected orders
-          are totals. Select a strategy to inspect its runs. The market cards
-          show price changes before costs.</small
+          >Returns and maximum drawdowns are means. Trades are totals. Blocked
+          shows the share of proposed orders rejected. Select a strategy to
+          inspect its runs. The market cards show price changes before
+          costs.</small
         >
+      </section>
+      <section id="spread">
+        <h2>How consistent are the trials?</h2>
+        <p>
+          Each dot is one 21-day return after costs. The horizontal lines span
+          the lowest and highest outcomes. Select a dot to replay that trial.
+        </p>
+        <div id="ranges"></div>
       </section>
       <section id="replay">
         <div class="row">
@@ -179,6 +188,7 @@
           <h3 id="data">Inspect the evidence</h3>
           <p id="models"></p>
           <a href="/results.json" download>Results and event logs ↓</a> ·
+          <a id="csv" download="s24-summary.csv">Run summary CSV ↓</a> ·
           <a href="/v1.json" download>Market data ↓</a>
           <p>
             Anyone can inspect a recorded run. Fresh evaluations require your

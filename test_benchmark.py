@@ -62,6 +62,51 @@ class TestBench(unittest.TestCase):
             set(call.call_args.args[1]["provider"]["max_price"].values()), {0}
         )
 
+    def test_model_guard(self):
+        with patch("benchmark.__main__.get") as request, self.assertRaises(ValueError):
+            ask("example/paid", {})
+        request.assert_not_called()
+
+    def test_response_retry(self):
+        reply = {
+            "model": MODELS[1],
+            "usage": {"cost": 0, "total_tokens": 8},
+            "choices": [
+                {
+                    "message": {
+                        "content": json.dumps(
+                            dict(action="hold", percent=0, reason="Wait.")
+                        )
+                    }
+                }
+            ],
+        }
+        with (
+            patch("benchmark.__main__.get", side_effect=[TimeoutError(), reply]),
+            patch("benchmark.__main__.time.sleep"),
+            patch("builtins.print"),
+        ):
+            result = ask(MODELS[1], {})
+        self.assertEqual(result["attempts"], 2)
+        self.assertEqual(result["cost"], 0)
+
+    def test_missing_data(self):
+        with (
+            patch("benchmark.__main__.digest", return_value="corrupt"),
+            self.assertRaises(ValueError),
+        ):
+            validate()
+
+    def test_response_mismatch(self):
+        with (
+            patch(
+                "benchmark.__main__.get",
+                return_value={"usage": {"cost": 0}, "model": MODELS[2]},
+            ),
+            self.assertRaises(SystemExit),
+        ):
+            ask(MODELS[1], {})
+
     def test_published(self):
         from pathlib import Path
 
@@ -70,7 +115,14 @@ class TestBench(unittest.TestCase):
         report = json.loads(Path("site/public/results.json").read_text())
         self.assertEqual(report["sha256"], digest(DATA))
         self.assertEqual(DATA.read_bytes(), Path("site/public/v1.json").read_bytes())
+        keys = {(r["model"], r["scenario"], r["rep"]) for r in report["runs"]}
+        self.assertEqual(len(keys), len(report["runs"]))
+        self.assertEqual(set(report["models"]), set(MODELS))
         for r in report["runs"]:
+            self.assertIn(r["model"], MODELS + ["Buy & hold"])
+            self.assertIn(r["rep"], [1, 2, 3])
+            if r["model"] == "Buy & hold":
+                self.assertEqual(r["events"], baseline(validate()[r["scenario"]]))
             metrics = grade(validate()[r["scenario"]], r["events"], r["model"])
             for k, v in metrics.items():
                 self.assertEqual(v, r[k])
