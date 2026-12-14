@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>s24 Bench · SOL/USDC trading study</title>
+    <link rel="icon" href="/bench-icon-dark.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="/" aria-label="s24 Bench home"
+        ><img width="146" src="/bench-logo-dark.svg" alt="s24 Bench"
+      /></a>
+      <nav>
+        <a href="#results">Results</a><a href="#replay">Replay</a
+        ><a href="#method">Method</a
+        ><a href="https://github.com/akshithambekar/s24-bench">GitHub ↗</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="label" id="status">SOLANA · HISTORICAL SIMULATION</div>
+        <h1>
+          How do AI traders handle<br />
+          a changing market?
+        </h1>
+        <p>
+          Follow each decision through three SOL/USDC markets. Compare the
+          outcome with buying once and holding for 21 days.
+        </p>
+      </section>
+      <div id="markets" aria-label="Choose market"></div>
+      <section id="results">
+        <div class="row">
+          <h2>Results</h2>
+          <select aria-label="Filter results" id="filter">
+            <option>All markets</option>
+            <option>Rising</option>
+            <option>Falling</option>
+            <option>Sideways</option>
+          </select>
+        </div>
+        <p id="summary" role="status">Loading verified runs…</p>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Strategy</th>
+                <th><button data-by="net">Net return ↕</button></th>
+                <th><button data-by="drawdown">Drawdown ↕</button></th>
+                <th>Trades</th>
+                <th>Blocked</th>
+                <th>Runs</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <small
+          >Returns and maximum drawdowns are means. Trades and rejected orders
+          are totals. Select a strategy to inspect its runs. The market cards
+          show price changes before costs.</small
+        >
+      </section>
+      <section id="replay">
+        <div class="row">
+          <h2>Decision replay</h2>
+          <select id="runs" aria-label="Choose run"></select>
+        </div>
+        <div id="trials"></div>
+        <div class="panel">
+          <div class="row">
+            <div>
+              <small id="day"></small>
+              <div id="equity"></div>
+            </div>
+            <div class="legend">
+              ● Portfolio &nbsp; <span>● SOL price</span>
+            </div>
+          </div>
+          <svg
+            id="chart"
+            viewBox="0 0 850 230"
+            role="img"
+            aria-label="Portfolio and SOL price, normalized to the opening value"
+          ></svg>
+          <div class="controls">
+            <button id="play">▶ Play</button
+            ><input
+              aria-label="Replay day"
+              type="range"
+              min="1"
+              max="21"
+              value="21"
+            /><button id="link">Copy link</button>
+          </div>
+          <div id="decision" aria-live="polite"></div>
+          <details id="inputDetails">
+            <summary>What did the model see?</summary>
+            <p id="wallet"></p>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Day</th>
+                    <th>Open</th>
+                    <th>High</th>
+                    <th>Low</th>
+                    <th>Close</th>
+                  </tr>
+                </thead>
+                <tbody id="candles"></tbody>
+              </table>
+            </div>
+            <small
+              >Seven completed candles in USDC per SOL, rounded for display. The
+              model receives the full precision in the downloaded log.</small
+            >
+          </details>
+        </div>
+        <p id="stats"></p>
+        <small id="compute"></small><br /><a id="download" download
+          >Download run ↓</a
+        >
+      </section>
+      <section id="method">
+        <h2>How the study works</h2>
+        <article>
+          <h3>Three historical windows</h3>
+          <p>
+            We use daily candles from one
+            <a
+              href="https://www.geckoterminal.com/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE"
+              >Solana liquidity pool on GeckoTerminal</a
+            >. We select the strongest 21-day return first, the weakest
+            remaining return next, then the return closest to zero. Each window
+            includes seven earlier days and shares no dates with the others.
+          </p>
+          <h3>One decision per day</h3>
+          <p>
+            Each strategy starts with 10,000 simulated USDC. Agents see their
+            balance and seven completed daily candles without dates or market
+            labels. Orders fill at the next open with 0.10% adverse slippage and
+            a 0.25% fee. Each order can use up to 25% of equity, limited by the
+            available balance. The baseline invests all cash at the first open.
+            This gives it more immediate market exposure than the agents.
+          </p>
+          <h3>How to read the numbers</h3>
+          <p>
+            Net return includes trading costs and values remaining SOL at the
+            last close. Drawdown is the largest daily decline from a prior
+            equity peak. The block rate counts rejected buy and sell orders
+            divided by all proposed orders. Holds are excluded. The full study
+            averages three trials per model per window and weights the three
+            windows equally. Trials share inputs and may produce identical
+            decisions.
+          </p>
+          <p>
+            Model explanations are unverified. A model may cite information it
+            never received. These deliberately selected scenarios and simulated
+            fills cannot establish future performance or replicate pool
+            liquidity.
+          </p>
+          <h3>From market data to scores</h3>
+          <ol class="flow">
+            <li>Daily candles</li>
+            <li>Decision</li>
+            <li>Risk check</li>
+            <li>Paper fill</li>
+            <li>Grading</li>
+          </ol>
+          <p>
+            The grader replays the signed fills and fees from the event log. It
+            rejects incomplete runs and balances that disagree with the
+            simulator.
+          </p>
+          <h3 id="data">Inspect the evidence</h3>
+          <p id="models"></p>
+          <a href="/results.json" download>Results and event logs ↓</a> ·
+          <a href="/v1.json" download>Market data ↓</a>
+          <p>
+            Anyone can inspect a recorded run. Fresh evaluations require your
+            own OpenRouter key in the local runner.
+          </p>
+        </article>
+      </section>
+      <footer>
+        s24 Bench &nbsp; / &nbsp; Supported by the MLH Solana Microgrant
+      </footer>
+    </main>
+  </body>
+</html>

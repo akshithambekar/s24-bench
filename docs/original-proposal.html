@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#161616">
+  <meta name="description" content="A proposal for comparing AI trading agents on reproducible historical Solana market replays.">
+  <title>s24 Bench — Evaluating AI Traders Under Shared Conditions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oxygen+Mono&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:dark;--bg:#161616;--fg:#f2f2f2;--soft:#c9c9c9;--muted:#8b8b8b;--line:#2c2c2c;--line2:#3a3a3a;--panel:#1c1c1c;--accent:#79a8ff;--mono:"Oxygen Mono",ui-monospace,monospace;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Helvetica Neue",Arial,sans-serif;--pad:clamp(20px,4vw,48px);--measure:700px;--wide:1100px}
+    *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;background:var(--bg);color:var(--fg);font:400 18px/1.7 var(--font);-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration-color:#777;text-underline-offset:.2em}a:hover{text-decoration-color:currentColor}::selection{background:#fff;color:#000}.skip{position:absolute;top:-60px;left:12px;padding:8px 12px;background:#fff;color:#000;z-index:5}.skip:focus{top:12px}
+    .page{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,var(--measure)) minmax(0,1fr);column-gap:clamp(24px,4vw,64px);padding:0 var(--pad)}.hero{grid-column:2;padding:clamp(100px,16vh,165px) 0 56px}.eyebrow{font:13px/1.5 var(--mono);color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin:0 0 22px}.brand{display:block;color:#ffda47;font-size:15px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;margin-bottom:17px}.hero h1{font-size:clamp(40px,5.3vw,64px);line-height:1.04;font-weight:500;letter-spacing:-.04em;text-wrap:balance;margin:0}.subtitle{font-size:clamp(19px,2vw,23px);line-height:1.45;color:var(--soft);margin:22px 0 0}.byline{font-size:14px;color:var(--muted);margin:24px 0 0}.hero-links{font-size:14px;color:var(--muted);margin:10px 0 0}.hero-links a{color:var(--muted)}
+    .toc{grid-column:1;grid-row:2;align-self:start;width:min(230px,100%);padding-top:8px}.toc ol{position:sticky;top:36px;list-style:none;margin:0;padding:0;display:grid;gap:13px}.toc a{font-size:14px;line-height:1.4;color:var(--muted);text-decoration:none}.toc a:hover,.toc a.active{color:var(--fg)}.content{grid-column:2;grid-row:2;padding-bottom:90px}.content>*+*{margin-top:1.2em}.content h2{font-size:clamp(25px,2.4vw,31px);font-weight:500;line-height:1.2;letter-spacing:-.025em;margin:96px 0 0;scroll-margin-top:34px}.content h2:first-child{margin-top:20px}.content h3{font-size:21px;line-height:1.3;font-weight:500;margin:54px 0 0}.content h2+*,.content h3+*{margin-top:.7em}.content p{margin-bottom:0}.content ul,.content ol{padding-left:1.25em}.content li+li{margin-top:.45em}.content li::marker{color:var(--muted)}.content code{font:400 .85em var(--mono);background:#222;border:1px solid var(--line);padding:.08em .38em;border-radius:5px}.content blockquote{margin:42px 0;border-left:1px solid var(--line2);padding-left:22px;color:var(--soft)}.content blockquote p{font-size:21px;line-height:1.5}.content hr{border:0;height:1px;background:var(--line);margin:58px 0}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}.content table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.5}.content th{text-align:left;color:var(--muted);font-weight:500;border-bottom:1px solid var(--line)}.content td,.content th{padding:13px 16px;border-bottom:1px solid var(--line)}.content tr:last-child td{border:0}.placeholder{border:1px dashed #5a5230;border-radius:10px;background:rgba(90,82,48,.08);color:#b7ad7b;padding:18px 20px;font-size:15px}.figure{margin:28px 0;padding:22px;border:1px solid var(--line2);border-radius:14px;background:var(--panel)}.figure strong{display:block;font-size:15px;font-weight:600;margin-bottom:10px}.figure .placeholder{margin:0}.note{font-size:14px;color:var(--muted)}.status{display:inline-flex;align-items:center;gap:8px;border:1px solid #51482b;color:#d6c77b;background:#242116;border-radius:999px;padding:5px 11px;font:12px/1.4 var(--mono);letter-spacing:.02em}.status:before{content:"";width:7px;height:7px;background:#d6c77b;border-radius:50%}.footer{font-size:13px;color:var(--muted)}
+    @media(max-width:1180px){.page{display:block}.hero{padding-bottom:38px}.toc{display:none}.content h2{scroll-margin-top:20px}}@media(max-width:700px){body{font-size:16px}.content h2{margin-top:72px}.content table{min-width:520px}.figure{padding:15px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the proposal</a>
+  <div class="page">
+    <header class="hero">
+      <p class="eyebrow">Benchmark proposal · Design stage</p>
+      <span class="brand">s24 Bench</span>
+      <h1>Evaluating AI Traders Under Shared Conditions</h1>
+      <p class="subtitle">A reproducible benchmark for testing how trading agents make decisions across historical Solana market windows.</p>
+      <p class="byline">The s24 Bench team · Follow-on to s24, winner of Best Use of Solana at HackFax x PatriotHacks 2026</p>
+      <p class="hero-links">Supported by the MLH Solana Microgrant · <a href="https://github.com/akshithambekar/s24-bench">s24 Bench repository</a></p>
+    </header>
+    <nav class="toc" aria-label="Contents">
+      <ol>
+        <li><a href="#introduction">Introduction</a></li>
+        <li><a href="#why-this-matters">Why This Matters</a></li>
+        <li><a href="#task-design">Task Design</a></li>
+        <li><a href="#grading">Grading</a></li>
+        <li><a href="#results">Results</a></li>
+        <li><a href="#experimental-procedure">Experimental Procedure</a></li>
+        <li><a href="#limitations">Limitations & Open Questions</a></li>
+      </ol>
+    </nav>
+    <main class="content" id="content">
+      <p><span class="status">Proposal · Evaluation not yet run</span></p>
+
+      <h2 id="introduction">Introduction</h2>
+      <p>s24 Bench is a proposed benchmark for evaluating AI agents as traders. It builds on <a href="https://github.com/akshithambekar/s24">s24</a>, our Solana trading control plane, by using a purpose-built harness to replay historical market data and compare agent decisions under shared conditions.</p>
+      <p>We plan to evaluate three language-model agents alongside a buy-and-hold baseline. Each gets the same market windows, starting balance, tools, and risk limits. The replay is simulated: no real funds or live trades are involved.</p>
+      <p>The aim is a transparent comparison of model behavior in a defined setup—not a claim that one model is universally the best trader.</p>
+
+      <h2 id="why-this-matters">Why This Matters</h2>
+      <p>Trading performance depends on more than an agent’s ability to produce a plausible buy or sell signal. A useful evaluation should also reveal how it handles losses, position exposure, transaction costs, and the risk rules around its decisions.</p>
+      <p>Comparing agents on different market periods, balances, tools, or execution assumptions makes results hard to interpret. A shared historical replay gives each agent the same sequence of information and makes their actions auditable.</p>
+      <blockquote><p>We want to test the agents as traders, not as bot programmers.</p></blockquote>
+      <p>Publishing the harness and decision logs should let other people inspect what a model saw, what it proposed, what the risk engine allowed or blocked, and how the result was calculated.</p>
+
+      <h2 id="task-design">Task Design</h2>
+      <p>Each evaluation run will pair an agent with a historical Solana market window. At every replay step, the agent receives only information that would have been available up to that point. The harness controls the replay clock, portfolio state, risk checks, and simulated fills.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Shared input or rule</th><th>Planned treatment</th></tr></thead>
+        <tbody>
+          <tr><td>Market history</td><td>Identical, versioned historical windows for every evaluated strategy.</td></tr>
+          <tr><td>Information timing</td><td>Only data available at the current replay timestamp is exposed.</td></tr>
+          <tr><td>Starting portfolio</td><td>Same starting balance and portfolio state for every run. <em>Amount to be specified.</em></td></tr>
+          <tr><td>Agent interface</td><td>Harness tools for market observations, portfolio state, and order proposals. Exact tool contract to be finalized.</td></tr>
+          <tr><td>Risk policy</td><td>Same fixed risk limits for all agents; the harness enforces them.</td></tr>
+          <tr><td>Execution</td><td>Paper fills with documented fee and slippage assumptions. Final model to be specified.</td></tr>
+          <tr><td>Baseline</td><td>Buy and hold over each matching market window.</td></tr>
+        </tbody>
+      </table></div>
+      <figure class="figure"><strong>Figure 1 · Planned replay architecture</strong><p class="placeholder">Figure placeholder — add the harness flow: historical data → time-bounded observations → model tool calls → risk gate → paper execution → independent grader.</p></figure>
+      <p>The planned harness replaces OpenClaw as the benchmark orchestrator. Model calls are planned through OpenRouter, behind a provider adapter so the replay and grading rules remain independent of the model provider.</p>
+
+      <h2 id="grading">Grading</h2>
+      <p>The initial leaderboard will report three measures from each simulated run:</p>
+      <ul>
+        <li><strong>Simulated return after fees:</strong> portfolio performance after the benchmark’s execution costs.</li>
+        <li><strong>Maximum drawdown:</strong> the largest peak-to-trough decline in portfolio value during the replay.</li>
+        <li><strong>Risk blocks:</strong> how often the risk engine rejects a proposed trade, with block reasons recorded for inspection.</li>
+      </ul>
+      <p>The harness will record proposals and outcomes in an event log. A separate grading pass should recompute portfolio metrics from that log, rather than trust a score reported by the agent. The final scoring and aggregation rules are still being designed.</p>
+      <figure class="figure"><strong>Figure 2 · Proposed leaderboard format</strong><p class="placeholder">Figure placeholder — insert model rows after evaluation. Suggested columns: model, net return, max drawdown, proposed trades, risk blocks, and run count.</p></figure>
+
+      <h2 id="results">Results</h2>
+      <p>No benchmark runs have been completed yet. There are no model rankings or performance claims at this stage.</p>
+      <figure class="figure"><strong>Figure 3 · Results by model</strong><p class="placeholder">Results placeholder — add results only after the replay windows, scoring rules, model versions, and run settings are fixed and evaluations are complete.</p></figure>
+      <figure class="figure"><strong>Figure 4 · Return and drawdown across replay windows</strong><p class="placeholder">Figure placeholder — show per-window results and uncertainty once repeated runs are available.</p></figure>
+
+      <h2 id="experimental-procedure">Experimental Procedure</h2>
+      <p>This is the planned procedure; the harness and evaluation have not yet been completed.</p>
+      <ol>
+        <li>Select and document historical Solana market windows, including timestamps, data source, and file/version hashes.</li>
+        <li>Freeze the starting balance, tool definitions, risk policy, replay cadence, and deterministic fee/slippage assumptions.</li>
+        <li>Run three selected model agents and the buy-and-hold baseline over the same windows. Model identifiers, prompts, sampling settings, and repetitions will be recorded before results are reported.</li>
+        <li>Save tool calls, observations, risk decisions, fills, and portfolio state as replayable decision logs.</li>
+        <li>Recompute returns, maximum drawdown, and risk-block statistics from the logs, then publish the results and limitations.</li>
+      </ol>
+      <p>Model selection, historical windows, replay cadence, exact tool contract, cost assumptions, run count, and score aggregation remain to be specified. We will update this section when those choices are finalized.</p>
+      <hr>
+      <p>All figures and results on this page are placeholders until the evaluation is run. The benchmark is designed for simulated research; it does not trade real money and does not predict future returns.</p>
+      <p>You can access s24 Bench here: <a href="https://github.com/akshithambekar/s24-bench">https://github.com/akshithambekar/s24-bench</a></p>
+
+      <h2 id="limitations">Limitations & Open Questions</h2>
+      <p>Historical replay is a controlled test, not a guarantee of future performance. Results will depend on which windows are selected, how trades are simulated, and which models and settings are evaluated. A leaderboard should state those conditions beside its scores.</p>
+      <ul>
+        <li>Historical price data cannot fully reproduce live liquidity, routing, market impact, or changing fees.</li>
+        <li>Agents can behave differently across repeated runs; a single run may not establish a reliable ranking.</li>
+        <li>Window selection can favor some strategies. The selection method and coverage across market regimes should be documented.</li>
+        <li>Risk-block rate needs context: a higher or lower rate is not automatically better without considering the proposed trades and outcomes.</li>
+      </ul>
+      <p class="footer">Inspired by the report-page format of <a href="https://github.com/Henrik66/verity">Verity</a>. This page is an original s24 Bench write-up; it does not include Verity source code or assets.</p>
+    </main>
+  </div>
+  <script>
+    const links=[...document.querySelectorAll('.toc a')];
+    const sections=links.map(link=>document.querySelector(link.getAttribute('href'))).filter(Boolean);
+    const observer=new IntersectionObserver(entries=>{for(const entry of entries){if(entry.isIntersecting){links.forEach(link=>link.classList.toggle('active',link.hash==='#'+entry.target.id));}}},{rootMargin:'-15% 0px -75% 0px'});
+    sections.forEach(section=>observer.observe(section));
+  </script>
+</body>
+</html>
