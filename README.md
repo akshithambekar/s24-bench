@@ -56,4 +56,6 @@ python browser_test.py
 
 The browser test uses a temporary loopback port. CI tests the published report on desktop and mobile without credentials. Deploy the static `site` directory with its Vercel configuration. No build command or environment variables are required.
 
-The MIT license covers our original code. Market observations, model output and third-party marks retain their respective terms.
+The MIT license covers our original code. The publication layout, navigation and SVG figure helpers are adapted from [Henrik66/verity](https://github.com/Henrik66/verity/tree/5401363a81bef5faf9fe58992fbc11b4821d5600/site/public/bench) under [Apache 2.0](site/public/Apache-2.0.txt). The modified files retain their notices. Oxygen Mono is distributed under its [SIL Open Font License](site/public/oxygen-license.txt). Market observations, model output and third-party marks retain their respective terms.
+
+The optional narrated review draft uses `study.mp4` and `study.vtt` in the public directory. The page links the still image to the interactive replay if the draft is absent.

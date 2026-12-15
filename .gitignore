@@ -6,3 +6,5 @@ work/
 *.webm
 node_modules/
 .next/
+site/public/study.mp4
+site/public/study.vtt

@@ -25,11 +25,26 @@ if __name__ == "__main__":
     with sync_playwright() as p:
         b = p.chromium.launch()
         for width in [1280, 390]:
-            page = b.new_page(viewport={"width": width, "height": 860})
+            page = b.new_page(
+                reduced_motion="reduce", viewport={"width": width, "height": 860}
+            )
             errors = []
             page.on("pageerror", lambda e, errors=errors: errors.append(str(e)))
             page.goto(url)
             page.wait_for_selector("#chart polyline", timeout=5000)
+            assert page.locator(".fig").count() == 4
+            assert page.locator("#matrix svg, #bars svg").count() == 2
+            assert page.locator("#toc").is_visible() == (width > 1180)
+            assert page.locator("#mtoc").is_visible() == (width <= 1180)
+            if width <= 1180:
+                page.locator("#mtoc button").click()
+                assert page.locator("#mtoc ol").is_visible()
+                page.locator("#mtoc button").click()
+            for n in [1, 2, 4]:
+                toggle = page.locator(f"#figure-{n} .fig-tools button")
+                toggle.click()
+                assert page.locator(f"#data-{n} tbody tr").count() > 0
+                toggle.click()
             page.screenshot(path=f"work/{width}.png")
             assert page.evaluate("document.body.scrollWidth<=innerWidth")
             with page.expect_download() as download:
@@ -41,9 +56,10 @@ if __name__ == "__main__":
             assert page.locator("#candles tr").count() == 7
             page.locator("#chart").click()
             assert 1 < int(page.locator("input").input_value()) < 21
-            page.locator("#markets button").nth(1).click()
+            page.locator("#markets button").nth(2).click()
             assert page.locator("#filter").input_value() == "Falling"
-            page.locator("tbody button").first.click()
+            page.locator("#figure-3 .fig-tools button").click()
+            page.locator("#ranking button").first.click()
             page.locator("#play").click()
             page.wait_for_timeout(950)
             page.locator("#play").click()

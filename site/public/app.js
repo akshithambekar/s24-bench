@@ -13,8 +13,8 @@ const name = (m) =>
     "nvidia/nemotron-3.5-super-vl:free": "Nemotron 3.5 Super VL",
   })[m] || m;
 const id = (r) => [r.scenario, r.model, r.rep].join("/");
-const gold = "#ffd666",
-  blue = "#8faeff";
+const portfolioColor = "#79a8ff",
+  marketColor = "#bdbdbd";
 function line(
   values,
   color,
@@ -43,10 +43,6 @@ async function load() {
   const { windows } = await fetch("/v1.json").then((r) => r.json());
   const ai = runs.filter((r) => r.model !== "Buy & hold");
   const pilot = ai.length !== 27;
-  $("#status").textContent =
-    "SOL / USDC   ·   " +
-    (pilot ? "PILOT" : "V1") +
-    "   ·   HISTORICAL SIMULATION";
   $("#models").textContent =
     "Free OpenRouter routes in this study — " +
     models.join(", ") +
@@ -58,7 +54,10 @@ async function load() {
   const select = $("#runs"),
     slider = $("input"),
     filter = $("#filter");
-  const first = ai[0] || runs[0];
+  const first =
+    ai.find((r) => r.scenario === "Falling" && r.model.includes("lightning")) ||
+    ai[0] ||
+    runs[0];
   for (const r of [...ai, ...runs.filter((r) => r.model === "Buy & hold")]) {
     select.add(
       new Option(name(r.model) + " · " + r.scenario + " · " + r.rep, id(r)),
@@ -66,35 +65,21 @@ async function load() {
   }
   select.value = new URLSearchParams(location.search).get("run") || id(first);
   if (!select.value) select.value = id(first);
-  slider.value = new URLSearchParams(location.search).get("day") || 21;
-  for (const [label, w] of Object.entries(windows)) {
-    const values = w.slice(7).map((b) => b[4]);
-    values.unshift(w[7][1]);
-    const change = 100 * (values.at(-1) / values[0] - 1);
-    const color =
-      label === "Rising" ? "#70dfbb" : label === "Falling" ? "#ff9488" : gold;
+  slider.value =
+    new URLSearchParams(location.search).get("day") ||
+    (location.search.includes("run=") ? 21 : 14);
+  for (const option of filter.options) {
     const button = document.createElement("button");
-    button.innerHTML =
-      "<small>" +
-      label +
-      ' · SOL</small><strong style="color:' +
-      color +
-      '">' +
-      pct(change) +
-      '</strong><small class="dates">' +
-      date(w[7][0]) +
-      " — " +
-      date(w.at(-1)[0]) +
-      '</small><svg viewBox="0 0 260 60">' +
-      line(values, color, 260, 60) +
-      "</svg>";
+    button.className = "fam";
+    button.textContent = option.value;
+    button.dataset.label = option.value;
     button.onclick = () => {
-      filter.value = label;
+      filter.value = option.value;
       filter.onchange();
     };
-    button.dataset.label = label;
     $("#markets").append(button);
   }
+  const plots = window.tradingFigures(runs, models, name, select);
   const csv = [
     "model,market,trial,net_return_pct,max_drawdown_pct,trades,blocked,block_pct,tokens,seconds",
     ...runs.map((r) =>
@@ -124,7 +109,6 @@ async function load() {
   function ranges() {
     $("#ranges").replaceChildren();
     for (const scenario of Object.keys(windows)) {
-      if (filter.selectedIndex && filter.value !== scenario) continue;
       const card = document.createElement("div");
       const title = document.createElement("strong");
       title.textContent = scenario;
@@ -162,7 +146,7 @@ async function load() {
           dot.style.left = x(r.net) + "%";
           dot.style.top =
             50 + (trials.length === 1 ? 0 : (r.rep - 2) * 25) + "%";
-          dot.style.background = r.net >= 0 ? "#70dfbb" : "#ff9488";
+          dot.style.background = r.net >= 0 ? "#79a8ff" : "#eeeeee";
           dot.onclick = () => inspect(r);
           track.append(dot);
         }
@@ -177,10 +161,11 @@ async function load() {
   }
   function table() {
     ranges();
+    plots.update(filter.value);
     document
       .querySelectorAll("#markets button")
       .forEach((b) =>
-        b.classList.toggle("selected", b.dataset.label === filter.value),
+        b.setAttribute("aria-pressed", b.dataset.label === filter.value),
       );
     const subset = runs.filter(
       (r) => !filter.selectedIndex || r.scenario === filter.value,
@@ -202,9 +187,9 @@ async function load() {
         ai.length +
         " of 27 AI runs verified. Coverage varies by model. Compare within a market until the study is complete."
       : "27 AI runs across three markets. Each model ran three times per market.";
-    $("tbody").replaceChildren();
+    $("#ranking").replaceChildren();
     for (const r of rows.sort((a, b) => direction * (a[by] - b[by]))) {
-      const tr = $("tbody").insertRow(),
+      const tr = $("#ranking").insertRow(),
         b = document.createElement("button");
       b.textContent = name(r.m) + " ↗";
       b.onclick = () => inspect(r.group[0]);
@@ -254,15 +239,15 @@ async function load() {
       plot +=
         '<path d="M0 ' +
         y +
-        ' H775" stroke="#33415c"/><text x="783" y="' +
+        ' H775" stroke="#363636"/><text x="783" y="' +
         (y + 5) +
-        '" fill="#bcc7df" font-size="16">' +
+        '" fill="#aaa" font-size="16">' +
         (hi - ((hi - lo) * i) / 4).toFixed(1) +
         "%</text>";
     }
     for (const [values, color] of [
-      [b, blue],
-      [a, gold],
+      [b, marketColor],
+      [a, portfolioColor],
     ])
       plot +=
         '<g transform="translate(0 5)">' +
@@ -276,7 +261,7 @@ async function load() {
           '" cy="' +
           (10 + (200 * (hi - a[i + 1])) / (hi - lo || 1)) +
           '" r="5" fill="' +
-          (state.qty > 0 ? "#70dfbb" : "#ff9488") +
+          (state.qty > 0 ? "#79a8ff" : "#eeeeee") +
           '"><title>' +
           (state.qty > 0 ? "Buy" : "Sell") +
           " · " +
@@ -365,6 +350,7 @@ async function load() {
       " trades · " +
       r.blocks +
       " blocked";
+    plots.ledger(r);
     $("#link").textContent = "Copy link";
   }
   function stop() {

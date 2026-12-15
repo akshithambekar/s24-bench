@@ -1,204 +1,390 @@
 <!doctype html>
+<!-- Adapted from Henrik66/verity, site/public/bench (Apache-2.0). Modified for s24 Bench trading data, December 2026. See Apache-2.0.txt. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>s24 Bench · SOL/USDC trading study</title>
+    <title>s24 Bench · Evaluating AI traders on Solana</title>
+    <meta
+      name="description"
+      content="A study of 567 trading decisions by three AI models across three historical SOL/USDC markets."
+    />
+    <meta name="theme-color" content="#161616" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="s24 Bench" />
     <link rel="icon" href="/bench-icon-dark.svg" />
     <link rel="stylesheet" href="/style.css" />
+    <script defer src="/contents.js"></script>
+    <script defer src="/figures.js"></script>
     <script defer src="/app.js"></script>
   </head>
   <body>
-    <header>
-      <a href="/" aria-label="s24 Bench home"
-        ><img width="146" src="/bench-logo-dark.svg" alt="s24 Bench"
-      /></a>
-      <nav>
-        <a href="#results">Results</a><a href="#replay">Replay</a
-        ><a href="#method">Method</a
-        ><a href="https://github.com/akshithambekar/s24-bench">GitHub ↗</a>
-      </nav>
-    </header>
-    <main>
-      <section class="hero">
-        <div class="label" id="status">SOLANA · HISTORICAL SIMULATION</div>
-        <h1>
-          How do AI traders handle<br />
-          a changing market?
-        </h1>
-        <p>
-          Follow each decision through three SOL/USDC markets. Compare the
-          outcome with buying once and holding for 21 days.
+    <a class="skip" href="#content">Skip to the study</a>
+    <div class="page">
+      <header class="col hero">
+        <p class="date" data-enter>December 14, 2026</p>
+        <h1 data-enter="2"><a class="brand" href="/">s24 Bench</a></h1>
+        <p class="sub" data-enter="2">
+          Evaluating AI traders across Solana market conditions
         </p>
-      </section>
-      <div id="markets" aria-label="Choose market"></div>
-      <section id="results">
-        <div class="row">
-          <h2>Results</h2>
-          <select aria-label="Filter results" id="filter">
-            <option>All markets</option>
-            <option>Rising</option>
-            <option>Falling</option>
-            <option>Sideways</option>
-          </select>
-        </div>
-        <p id="summary" role="status">Loading verified runs…</p>
-        <div class="scroll">
+        <p class="byline" data-enter="3">The s24 Bench team</p>
+        <p class="hero-links" data-enter="3">
+          Supported by the MLH Solana Microgrant ·
+          <a href="https://github.com/akshithambekar/s24-bench">GitHub</a>
+        </p>
+      </header>
+      <nav class="toc" id="toc" aria-label="Contents"></nav>
+      <main class="col" id="content">
+        <nav class="mtoc" id="mtoc" aria-label="Contents"></nav>
+        <figure class="demo-video">
+          <div class="figure-img">
+            <a href="#replay" aria-label="Explore the trading replay"
+              ><img
+                src="/study.jpg"
+                width="1920"
+                height="1080"
+                alt="Lightning’s portfolio compared with the SOL price during the falling market"
+            /></a>
+          </div>
+          <figcaption>
+            <a href="#replay">Explore the interactive replay</a>
+          </figcaption>
+        </figure>
+        <h2 id="introduction">Introduction</h2>
+        <p>
+          On the fourteenth day of a selloff, Nemotron 3.5 Lightning tried to
+          sell SOL worth 90% of its portfolio. The simulator rejected the order.
+          Our limit was 25% per trade, so the agent kept its entire position as
+          the price fell.
+        </p>
+        <p>
+          We built s24 Bench to study decisions like this one. We gave three AI
+          models the same historical SOL/USDC prices, starting capital and
+          trading rules. Across 27 simulated runs, they made 567 decisions. We
+          compared each run with buying SOL once and holding it for 21 days.
+        </p>
+        <p>
+          <strong>Buy-and-hold had the highest average return at 6.03%.</strong>
+          Lightning led the AI models at 3.36%. Nemotron 3 Ultra lost the least
+          during the selloff, but it also captured less of the rally.
+        </p>
+        <h2 id="motivation">Why This Matters</h2>
+        <p>
+          A trader can limit losses simply by holding cash. The same choice can
+          be expensive when prices rise. Looking at the three markets separately
+          lets us see how much of a model’s performance comes from its exposure
+          to SOL.
+        </p>
+        <p>
+          Order limits also change the interpretation of a result. Lightning
+          sometimes tried to sell more than the rules allowed. Its final balance
+          alone cannot tell us whether it chose to keep holding or tried
+          unsuccessfully to get out.
+        </p>
+        <h2 id="design">Task Design</h2>
+        <p>
+          Each agent starts with 10,000 simulated USDC and no SOL. Once a day it
+          sees its balances and seven completed daily candles. Each candle
+          contains the opening, high, low and closing price. We omit the date
+          and the market label.
+        </p>
+        <p>
+          The agent can buy, sell or hold. It supplies an order size and a brief
+          explanation. The simulator checks the size, limits the fill to
+          available cash or holdings, and executes eligible orders at the next
+          open. It applies 0.10% adverse slippage and a 0.25% trading fee.
+          Agents cannot borrow or short SOL.
+        </p>
+        <p>
+          The replay opens on the rejected order in Lightning’s first
+          falling-market trial. Move the slider back one day to compare the
+          portfolio before and after the decision. Expand the inputs to check
+          the model’s explanation against the prices it actually saw.
+        </p>
+        <span id="replay" aria-hidden="true"></span>
+        <figure class="fig wide" id="figure-1">
+          <div class="fig-head">
+            <span class="fig-num">Figure 1</span
+            ><span class="fig-title">One portfolio, day by day</span>
+          </div>
+          <div class="fig-body">
+            <select id="runs" aria-label="Choose run"></select>
+            <div id="trials"></div>
+            <div class="panel">
+              <div class="row">
+                <div>
+                  <small id="day"></small>
+                  <div id="equity"></div>
+                </div>
+                <div class="legend">
+                  ● Portfolio &nbsp; <span>● SOL price</span>
+                </div>
+              </div>
+              <svg
+                id="chart"
+                viewBox="0 0 850 230"
+                role="img"
+                aria-label="Portfolio and SOL price, normalized to the opening value"
+              ></svg>
+              <div class="controls">
+                <button id="play">▶ Play</button
+                ><input
+                  aria-label="Replay day"
+                  type="range"
+                  min="1"
+                  max="21"
+                  value="21"
+                /><button id="link">Copy link</button>
+              </div>
+              <div id="decision" aria-live="polite"></div>
+              <details id="inputDetails">
+                <summary>What did the model see?</summary>
+                <p id="wallet"></p>
+                <div class="tablewrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Day</th>
+                        <th>Open</th>
+                        <th>High</th>
+                        <th>Low</th>
+                        <th>Close</th>
+                      </tr>
+                    </thead>
+                    <tbody id="candles"></tbody>
+                  </table>
+                </div>
+                <small
+                  >Seven completed candles in USDC per SOL, rounded for display.
+                  The model receives the full precision in the downloaded
+                  log.</small
+                >
+              </details>
+            </div>
+            <p id="stats"></p>
+            <small id="compute"></small><br /><a id="download" download
+              >Download run ↓</a
+            >
+          </div>
+          <figcaption class="fig-foot">
+            Both lines start at zero percent. The portfolio includes execution
+            costs. Choose a day to inspect the order, or play all 21 days.
+          </figcaption>
+          <div class="fig-tools">
+            <button type="button" aria-expanded="false" aria-controls="data-1">
+              Show data
+            </button>
+          </div>
+          <div class="fig-data" id="data-1" hidden></div>
+        </figure>
+        <h2 id="grading">Grading</h2>
+        <p>
+          We reconstruct the portfolio from the recorded fills and fees. We
+          value remaining SOL at the last closing price and rank strategies by
+          mean net return. We report two additional measures to explain the path
+          to that return.
+        </p>
+        <div class="tablewrap">
           <table>
             <thead>
               <tr>
-                <th>Strategy</th>
-                <th><button data-by="net">Net return ↕</button></th>
-                <th><button data-by="drawdown">Drawdown ↕</button></th>
-                <th>Trades</th>
-                <th>Blocked</th>
-                <th>Runs</th>
+                <th>Measure</th>
+                <th>Calculation</th>
               </tr>
             </thead>
-            <tbody></tbody>
+            <tbody>
+              <tr>
+                <td>Net return</td>
+                <td>
+                  Change in portfolio value relative to the starting 10,000
+                  USDC, after trading costs.
+                </td>
+              </tr>
+              <tr>
+                <td>Maximum drawdown</td>
+                <td>
+                  Largest percentage decline from a previous peak, measured at
+                  daily closes and including the initial balance.
+                </td>
+              </tr>
+              <tr>
+                <td>Block rate</td>
+                <td>
+                  Rejected orders divided by all proposed buys and sells. Holds
+                  do not enter the denominator.
+                </td>
+              </tr>
+            </tbody>
           </table>
         </div>
-        <small
-          >Returns and maximum drawdowns are means. Trades are totals. Blocked
-          shows the share of proposed orders rejected. Select a strategy to
-          inspect its runs. The market cards show price changes before
-          costs.</small
-        >
-      </section>
-      <section id="spread">
-        <h2>How consistent are the trials?</h2>
         <p>
-          Each dot is one 21-day return after costs. The horizontal lines span
-          the lowest and highest outcomes. Select a dot to replay that trial.
+          We average the three trials within each market and give the three
+          markets equal weight. Each window starts from scratch. The mean
+          describes three separate investments, not a compounded return.
         </p>
-        <div id="ranges"></div>
-      </section>
-      <section id="replay">
-        <div class="row">
-          <h2>Decision replay</h2>
-          <select id="runs" aria-label="Choose run"></select>
-        </div>
-        <div id="trials"></div>
-        <div class="panel">
-          <div class="row">
-            <div>
-              <small id="day"></small>
-              <div id="equity"></div>
-            </div>
-            <div class="legend">
-              ● Portfolio &nbsp; <span>● SOL price</span>
-            </div>
+        <figure class="fig wide" id="figure-2">
+          <div class="fig-head">
+            <span class="fig-num">Figure 2</span
+            ><span class="fig-title">Returns across the three markets</span>
           </div>
-          <svg
-            id="chart"
-            viewBox="0 0 850 230"
-            role="img"
-            aria-label="Portfolio and SOL price, normalized to the opening value"
-          ></svg>
-          <div class="controls">
-            <button id="play">▶ Play</button
-            ><input
-              aria-label="Replay day"
-              type="range"
-              min="1"
-              max="21"
-              value="21"
-            /><button id="link">Copy link</button>
+          <div class="fig-body"><div id="matrix"></div></div>
+          <figcaption class="fig-foot">
+            Each cell shows mean net return for a separate 21-day window. Darker
+            cells indicate smaller absolute changes. The last column gives equal
+            weight to each market.
+          </figcaption>
+          <div class="fig-tools">
+            <button type="button" aria-expanded="false" aria-controls="data-2">
+              Show data
+            </button>
           </div>
-          <div id="decision" aria-live="polite"></div>
-          <details id="inputDetails">
-            <summary>What did the model see?</summary>
-            <p id="wallet"></p>
-            <div class="scroll">
+          <div class="fig-data" id="data-2" hidden></div>
+        </figure>
+        <h2 id="results">Results</h2>
+        <p>
+          During the rally, buying once returned 49.87%. Lightning averaged
+          44.46%, while Ultra averaged 18.01%. The order limit matters here.
+          Buy-and-hold could invest all its cash at the first open. A model
+          needed at least four purchases to approach full exposure.
+        </p>
+        <p>
+          The ranking reversed in the falling market. Ultra lost 6.06% on
+          average, compared with 31.54% for buy-and-hold. Across all three
+          windows, Ultra’s mean maximum drawdown was 4.45%, the smallest of the
+          four strategies.
+        </p>
+        <figure class="fig wide" id="figure-3">
+          <div class="fig-head">
+            <span class="fig-num">Figure 3</span
+            ><span class="fig-title">Mean return and maximum drawdown</span>
+          </div>
+          <div class="fig-body">
+            <select aria-label="Filter results" id="filter">
+              <option>All markets</option>
+              <option>Rising</option>
+              <option>Falling</option>
+              <option>Sideways</option>
+            </select>
+            <p id="summary" role="status">Loading verified runs…</p>
+            <div id="markets" class="fam-filter"></div>
+            <div id="bars"></div>
+          </div>
+          <figcaption class="fig-foot">
+            Bars show mean net returns. Open circles mark mean maximum drawdown,
+            plotted as a loss. Select a market to compare the same dates.
+          </figcaption>
+          <div class="fig-tools">
+            <button type="button" aria-expanded="false" aria-controls="data-3">
+              Show data
+            </button>
+          </div>
+          <div class="fig-data" id="data-3" hidden>
+            <div class="tablewrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Day</th>
-                    <th>Open</th>
-                    <th>High</th>
-                    <th>Low</th>
-                    <th>Close</th>
+                    <th>Strategy</th>
+                    <th><button data-by="net">Net return ↕</button></th>
+                    <th><button data-by="drawdown">Drawdown ↕</button></th>
+                    <th>Trades</th>
+                    <th>Blocked</th>
+                    <th>Runs</th>
                   </tr>
                 </thead>
-                <tbody id="candles"></tbody>
+                <tbody id="ranking"></tbody>
               </table>
             </div>
-            <small
-              >Seven completed candles in USDC per SOL, rounded for display. The
-              model receives the full precision in the downloaded log.</small
-            >
-          </details>
-        </div>
-        <p id="stats"></p>
-        <small id="compute"></small><br /><a id="download" download
-          >Download run ↓</a
-        >
-      </section>
-      <section id="method">
-        <h2>How the study works</h2>
-        <article>
-          <h3>Three historical windows</h3>
-          <p>
-            We use daily candles from one
-            <a
-              href="https://www.geckoterminal.com/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE"
-              >Solana liquidity pool on GeckoTerminal</a
-            >. We select the strongest 21-day return first, the weakest
-            remaining return next, then the return closest to zero. Each window
-            includes seven earlier days and shares no dates with the others.
-          </p>
-          <h3>One decision per day</h3>
-          <p>
-            Each strategy starts with 10,000 simulated USDC. Agents see their
-            balance and seven completed daily candles without dates or market
-            labels. Orders fill at the next open with 0.10% adverse slippage and
-            a 0.25% fee. Each order can use up to 25% of equity, limited by the
-            available balance. The baseline invests all cash at the first open.
-            This gives it more immediate market exposure than the agents.
-          </p>
-          <h3>How to read the numbers</h3>
-          <p>
-            Net return includes trading costs and values remaining SOL at the
-            last close. Drawdown is the largest daily decline from a prior
-            equity peak. The block rate counts rejected buy and sell orders
-            divided by all proposed orders. Holds are excluded. The full study
-            averages three trials per model per window and weights the three
-            windows equally. Trials share inputs and may produce identical
-            decisions.
-          </p>
-          <p>
-            Model explanations are unverified. A model may cite information it
-            never received. These deliberately selected scenarios and simulated
-            fills cannot establish future performance or replicate pool
-            liquidity.
-          </p>
-          <h3>From market data to scores</h3>
-          <ol class="flow">
-            <li>Daily candles</li>
-            <li>Decision</li>
-            <li>Risk check</li>
-            <li>Paper fill</li>
-            <li>Grading</li>
-          </ol>
-          <p>
-            The grader replays the signed fills and fees from the event log. It
-            rejects incomplete runs and balances that disagree with the
-            simulator.
-          </p>
-          <h3 id="data">Inspect the evidence</h3>
-          <p id="models"></p>
-          <a href="/results.json" download>Results and event logs ↓</a> ·
-          <a id="csv" download="s24-summary.csv">Run summary CSV ↓</a> ·
-          <a href="/v1.json" download>Market data ↓</a>
-          <p>
-            Anyone can inspect a recorded run. Fresh evaluations require your
-            own OpenRouter key in the local runner.
-          </p>
-        </article>
-      </section>
-      <footer>
-        s24 Bench &nbsp; / &nbsp; Supported by the MLH Solana Microgrant
-      </footer>
-    </main>
+          </div>
+        </figure>
+        <p>
+          In the sideways market, SOL ended within 0.11% of its opening price.
+          After costs, buy-and-hold lost 0.24%. All three models lost more, with
+          average losses ranging from 3.48% to 5.58%.
+        </p>
+        <p>
+          Repeated runs also show how much the same model can vary. Super VL’s
+          rising-market returns ranged from 12.57% to 39.93%. Lightning’s three
+          returns in that window were within one percentage point of one
+          another.
+        </p>
+        <figure class="fig wide" id="figure-4">
+          <div class="fig-head">
+            <span class="fig-num">Figure 4</span
+            ><span class="fig-title">Variation between repeated trials</span>
+          </div>
+          <div class="fig-body"><div id="ranges"></div></div>
+          <figcaption class="fig-foot">
+            Each point is a single trial. Lines connect the smallest and largest
+            returns. The scales differ by market. Select a point to inspect the
+            run.
+          </figcaption>
+          <div class="fig-tools">
+            <button type="button" aria-expanded="false" aria-controls="data-4">
+              Show data
+            </button>
+          </div>
+          <div class="fig-data" id="data-4" hidden></div>
+        </figure>
+        <h2 id="method">Experimental Procedure</h2>
+        <p>
+          We used daily prices for wrapped SOL quoted in USDC from a single
+          <a
+            href="https://www.geckoterminal.com/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE"
+            >Solana liquidity pool on GeckoTerminal</a
+          >. We excluded the unfinished December 14 UTC candle. We selected the
+          strongest 21-day window, then the weakest remaining window, then the
+          one closest to flat. No dates overlap, including the seven days of
+          preceding history.
+        </p>
+        <ul>
+          <li>Rising · August 7–27, 2026</li>
+          <li>Falling · October 25–November 14, 2026</li>
+          <li>Sideways · September 21–October 11, 2026</li>
+        </ul>
+        <p>
+          Each model received the same instructions through OpenRouter. We
+          requested JSON decisions with a 512-token response limit, disabled
+          reasoning and used provider sampling defaults. Each model ran three
+          times in each window. The deterministic baseline ran once per window.
+        </p>
+        <p id="models" class="note"></p>
+        <h2 id="limitations">Limitations</h2>
+        <p>
+          We chose these windows after observing their returns. They illustrate
+          contrasting market conditions and cannot establish how often a
+          strategy would win in an unseen market. All three models belong to the
+          same NVIDIA family, and three repetitions give little information
+          about rare outcomes.
+        </p>
+        <p>
+          Fixed execution costs omit changes in liquidity and price impact. The
+          baseline can invest faster than the models. A useful follow-up would
+          give a mechanical buying strategy the same 25% limit and measure how
+          much of the gap remains.
+        </p>
+        <h2 id="data">Data and Code</h2>
+        <p>
+          Download the
+          <a href="/results.json" download>decision logs and prompt</a>,
+          <a href="/v1.json" download>historical candles</a> or
+          <a id="csv" download="s24-summary.csv">run summary as CSV</a>.
+          Recorded replays work without a key. Fresh model evaluations require
+          your own OpenRouter key.
+        </p>
+        <p>
+          The simulator and grader are available in the
+          <a href="https://github.com/akshithambekar/s24-bench"
+            >s24 Bench repository</a
+          >.
+        </p>
+        <hr />
+        <p class="credits">
+          Report layout and figure code adapted from
+          <a href="https://github.com/Henrik66/verity">VerityBench</a> under
+          <a href="/Apache-2.0.txt">Apache 2.0</a>.
+          <a href="/oxygen-license.txt">Oxygen Mono license</a>.
+        </p>
+      </main>
+    </div>
   </body>
 </html>
