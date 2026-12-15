@@ -1,0 +1,6 @@
+*.json text eol=lf
+*.js text eol=lf
+*.py text eol=lf
+*.html text eol=lf
+site/public/results.json linguist-generated=true
+site/public/v1.json linguist-generated=true
