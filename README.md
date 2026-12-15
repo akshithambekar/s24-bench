@@ -8,6 +8,8 @@ This is the follow-on to [s24](https://github.com/akshithambekar/s24), winner of
 
 ## Explore the recorded study
 
+[Open the live s24 Bench study](https://s24-bench.vercel.app/).
+
 From the repository root, use Python 3.12 or newer. No server credentials or Python packages are needed for the report.
 
 ```sh
