@@ -14,7 +14,15 @@ MODELS = [
     "nvidia/nemotron-3-ultra-550b-a55b:free",
     "nvidia/nemotron-3.5-lightning:free",
     "nvidia/nemotron-3.5-super-vl:free",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "scaledown/toolcall:free",
 ]
+STRATEGIES = {
+    "Trend": "Use trend following. Increase SOL exposure during sustained gains, reduce exposure when the trend weakens.",
+    "Reversion": "Use mean reversion. Buy weakness below the recent average and sell strength above it.",
+    "Defensive": "Prioritize capital preservation. Limit drawdowns, keep cash during volatile periods, and take exposure only when risk is low.",
+}
+AGENTS = {m + "#" + strategy: (m, strategy) for strategy in STRATEGIES for m in MODELS}
 DATA = Path("datasets/v1.json")
 PROMPT = """Manage a simulated SOL/USDC portfolio for net return. You see seven completed daily bars [open,high,low,close] oldest first. Decide at close for next open. Long only. Trade size is 1-25 percent of equity, clipped to available cash or holdings. Fee 0.25%, slippage 0.10%. Reply only with JSON {"action":"buy" or "sell" or "hold","percent":integer (0 for hold),"reason":"brief public explanation under 120 characters"}."""
 
@@ -25,7 +33,7 @@ def get(url, payload=None):
         req.add_header("Authorization", "Bearer " + os.environ["OPENROUTER_API_KEY"])
         req.add_header("Content-Type", "application/json")
         req.data = json.dumps(payload).encode()
-    with urlopen(req, timeout=75) as response:
+    with urlopen(req, timeout=180 if payload else 45) as response:
         return json.load(response)
 
 
@@ -122,19 +130,50 @@ def step(cash, sol, bar, d, base=False):
     )
 
 
-def ask(model, obs):
+def ask(model, obs, attempts=3, strategy=None):
     if model not in MODELS or not model.endswith(":free"):
         raise ValueError("Unsupported route")
     payload = dict(
         model=model,
-        messages=[dict(role="user", content=PROMPT + "\n" + json.dumps(obs))],
-        max_tokens=512,
+        messages=[
+            dict(
+                role="user",
+                content=(STRATEGIES[strategy] + "\n" if strategy else "")
+                + PROMPT
+                + "\n"
+                + json.dumps(obs),
+            )
+        ],
+        max_tokens=4096,
         provider=dict(
             allow_fallbacks=False, max_price=dict(prompt=0, completion=0, request=0)
         ),
     )
-    payload["reasoning"] = {"enabled": False}
-    for attempt in range(3):
+    if model.startswith("nvidia/"):
+        payload["reasoning"] = {"enabled": False}
+    else:
+        schema = dict(
+            type="object",
+            properties=dict(
+                action=dict(type="string", enum=["buy", "sell", "hold"]),
+                percent=dict(type="integer"),
+                reason=dict(type="string"),
+            ),
+            required=["action", "percent", "reason"],
+        )
+        payload["tools"] = [
+            dict(
+                type="function",
+                function=dict(
+                    name="submit_order",
+                    description="Record the chosen portfolio action",
+                    parameters=schema,
+                ),
+            )
+        ]
+        payload["max_tokens"] = 512
+
+    for attempt in range(attempts):
         try:
             result = get(API + "chat/completions", payload)
             usage = result["usage"]
@@ -142,7 +181,14 @@ def ask(model, obs):
                 raise SystemExit("Model mismatch")
             if usage.get("cost") != 0:
                 raise SystemExit("Nonzero or unknown cost")
-            content = result["choices"][0]["message"]["content"] or ""
+            msg = result["choices"][0]["message"]
+            if "tools" in payload:
+                calls = msg.get("tool_calls") or []
+                if len(calls) != 1 or calls[0]["function"]["name"] != "submit_order":
+                    raise ValueError("Expected one decision")
+                content = calls[0]["function"]["arguments"]
+            else:
+                content = msg["content"] or ""
             d = json.loads(content[content.index("{") : content.rindex("}") + 1])
             if not isinstance(d, dict) or not isinstance(d.get("reason"), str):
                 raise ValueError()
@@ -157,74 +203,25 @@ def ask(model, obs):
             )
         except HTTPError as e:
             print("HTTP", e.code, flush=True)
-            if e.code in (400, 401, 402, 403, 404):
+            if e.code in (401, 402, 403):
+                raise SystemExit("API access denied")
+            if e.code == 429 and "per-day" in e.read().decode(errors="ignore").lower():
+                raise SystemExit("Daily quota exhausted")
+            if e.code in (400, 404):
                 break
         except (OSError, KeyError, IndexError, TypeError, ValueError) as e:
             print(type(e).__name__, flush=True)
-        time.sleep(4 * (attempt + 1))
+        if attempt + 1 < attempts:
+            time.sleep(4 * (attempt + 1))
     raise RuntimeError("No valid free response")
 
 
 def run(smoke):
     if not os.getenv("OPENROUTER_API_KEY"):
         raise SystemExit("Set OPENROUTER_API_KEY for fresh runs")
-    if os.getenv("ONLY") not in (None, "0", "1", "2") or os.getenv("REPS", "3") not in (
-        "1",
-        "2",
-        "3",
-    ):
-        raise SystemExit("ONLY must be 0, 1 or 2 and REPS must be 1, 2 or 3")
-    catalog = {m["id"]: m for m in get(API + "models")["data"]}
-    windows = validate()
-    Path("work").mkdir(exist_ok=True)
-    for rep in range(int(os.getenv("REPS", "3"))):
-        for label, w in windows.items():
-            for j, model in enumerate(MODELS):
-                if os.getenv("ONLY") and str(j) != os.environ["ONLY"]:
-                    continue
-                if not model.endswith(":free") or any(
-                    float(catalog[model]["pricing"][k])
-                    for k in ("prompt", "completion")
-                ):
-                    raise SystemExit("Free model required")
-                path = Path(f"work/{label}-{j}-{rep}.json")
-                log = json.loads(path.read_text()) if path.exists() else []
-                if log:
-                    for k, entry in enumerate(log):
-                        prev = log[k - 1]["state"] if k else dict(cash=10000, sol=0)
-                        c, q = prev["cash"], prev["sol"]
-                        if (
-                            entry["requested"] != model
-                            or entry["model"] != model
-                            or entry["cost"] != 0
-                            or entry["observation"] != observe(w, k, c, q)
-                            or entry["state"] != step(c, q, w[k + 7], entry["decision"])
-                        ):
-                            raise ValueError("Incompatible checkpoint")
-                for i in range(len(log), 1 if smoke else 21):
-                    prev = log[-1]["state"] if log else dict(cash=10000, sol=0)
-                    cash, sol = prev["cash"], prev["sol"]
-                    obs = observe(w, i, cash, sol)
-                    start = time.monotonic()
-                    try:
-                        entry = ask(model, obs)
-                    except RuntimeError:
-                        print("Paused", model, flush=True)
-                        raise
-                    entry.update(
-                        latency=round(time.monotonic() - start, 2),
-                        requested=model,
-                        observation=obs,
-                        state=step(cash, sol, w[i + 7], entry["decision"]),
-                    )
-                    log.append(entry)
-                    save(path, log)
-                    print(path, i + 1, entry["decision"]["action"], flush=True)
-                    time.sleep(
-                        max(0, float(os.getenv("PACE", "3.3")) - entry["latency"])
-                    )
-            if smoke:
-                return
+    from .schedule import schedule
+
+    schedule(smoke)
 
 
 if __name__ == "__main__":

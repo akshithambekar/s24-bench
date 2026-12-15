@@ -2,7 +2,7 @@
 
 <p align="center"><img src="site/public/bench-logo-light.svg" alt="s24 Bench" width="360"></p>
 
-s24 Bench compares three AI agents and buy-and-hold on the same historical SOL/USDC candles. It records each model input, action, explanation, risk decision, fill and closing balance. All trading is simulated.
+s24 Bench compares 15 AI agents and buy-and-hold on the same historical SOL/USDC candles. It records each model input, action, explanation, risk decision, fill and closing balance. All trading is simulated.
 
 This is the follow-on to [s24](https://github.com/akshithambekar/s24), winner of Best Use of Solana at HackFax x PatriotHacks 2026. Supported by a $1,000 MLH Solana Microgrant.
 
@@ -29,22 +29,22 @@ python -m benchmark export
 python -m unittest
 ```
 
-- Smoke collects the first decision in each model’s first rising-market run. Run continues from these checkpoints. An already completed checkpoint is skipped. Use a fresh checkout for an independent study.
-- The default study requests 567 accepted decisions. Free routes can throttle or disappear. The runner checks catalog prices, sets prompt, completion and request price caps to zero, disables fallback, and checks returned model and cost. An unavailable route pauses the study. Repeat the run command after capacity returns.
-- Each step writes an atomic checkpoint under ignored `work/`. The runner rejects incompatible balances or observations when resuming. Keep one writer per model. Set `ONLY` to 0, 1 or 2 to isolate Ultra, Lightning or Super VL. Set `REPS=1` for a pilot. Export refuses to replace a larger report with fewer runs.
+- Smoke collects the first decision in each agent’s first rising-market run. Run continues from these checkpoints. An already completed checkpoint is skipped. Use a fresh checkout for an independent study.
+- The default study requests 945 accepted decisions. Free routes can throttle or disappear. The runner checks catalog prices, sets prompt, completion and request price caps to zero, disables fallback, and checks returned model and cost. An unavailable route pauses the study. Repeat the run command after capacity returns.
+- Each step writes an atomic checkpoint under ignored `work/`. The runner rejects incompatible balances or observations when resuming. Use a single writer. Export requires all 45 complete agent runs and three baselines. If a free route is busy, the runner defers that model and continues independent runs. Repeating the command resumes incomplete runs.
 - The site never calls a model. Archived ledger verification is deterministic. Fresh inference can change, even when the inputs are identical.
 
 ## Study design
 
 The [frozen dataset](datasets/v1.json) contains daily open, high, low and close prices for wrapped SOL quoted in USDC from [GeckoTerminal](https://www.geckoterminal.com/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE). On December 14, 2026 we excluded the unfinished UTC day and selected three disjoint windows from the available history. We chose the highest 21-day open-to-close return, then the lowest remaining return, then the remaining return closest to zero. Each window reserves seven earlier candles. The upstream history rolls over. Use the committed snapshot and checksum to reproduce the study.
 
-Every model receives the same prompt and seven completed bars without dates, its available USDC and its SOL balance. Each run starts with 10,000 USDC. The runner requests a JSON action, integer size as a percentage of equity, and a short public rationale. Sampling defaults come from each provider, with reasoning disabled and a 512-token response cap. We log the accepted response’s token count and the elapsed request time including any retries in that attempt sequence.
+Every model receives a strategy instruction, the same trading rules and seven completed bars without dates, its available USDC and its SOL balance. Each run starts with 10,000 USDC. The runner requests a JSON action, integer size as a percentage of equity, and a short public rationale. The study pairs five free routes with trend following, mean reversion and defensive positioning. Each agent runs once per market. The model ID before the # and the strategy after it identify a single agent. NVIDIA routes use a JSON reply with reasoning disabled and a 4,096-token cap. ScaleDown returns arguments to a submit_order function with a 512-token cap. This function records a simulation decision only. The logs record tokens and latency for accepted responses. The actual provider handling a decision appears in that decision’s provider field.
 
 Orders fill at the next open with 10 basis points of adverse slippage and 25 basis points of fees. No leverage or shorting. Discretionary orders are limited to 25% of opening equity and clipped to the available balance. Buy-and-hold invests all cash once, so it can take exposure faster. Day 21 ends at the closing mark without a hypothetical liquidation.
 
-The grader checks each input and fill, reconstructs the portfolio, and computes net return, maximum peak-to-close drawdown including starting equity, and rejected orders divided by proposed orders. Holds do not count. Results average three trials per window with equal weight for each market. An absent order denominator appears as a dash. Logs with fewer than 21 steps cannot enter the report.
+The grader checks each input and fill, reconstructs the portfolio, and computes net return, maximum peak-to-close drawdown including starting equity, and rejected orders divided by proposed orders. Holds do not count. Returns give equal weight to each market. Figure 3 measures positive close-to-close days and days ahead of the baseline, starting each window at 10,000. A tie counts as neither a win nor outperformance. The Wilson interval uses 1.96 and 63 observations. Serial dependence makes it descriptive. Figure 4 subtracts baseline return from agent return in percentage points. Logs with fewer than 21 steps cannot enter the report.
 
-These scenarios are selected after observing returns. One pool, a fixed cost model, three models from the same family, and a small number of repeats limit generalization. Prices can appear in model training data. Explanations can cite unsupported indicators. No wallet, live execution, or financial recommendation is involved.
+These scenarios are selected after observing returns. One pool, a fixed cost model, shared base models, provider-specific response formats and no repeated trials limit generalization. Prices can appear in model training data. Explanations can cite unsupported indicators. No wallet, live execution, or financial recommendation is involved.
 
 ## Development and deployment
 
@@ -56,6 +56,4 @@ python browser_test.py
 
 The browser test uses a temporary loopback port. CI tests the published report on desktop and mobile without credentials. Deploy the static `site` directory with its Vercel configuration. No build command or environment variables are required.
 
-The MIT license covers our original code. The publication layout, navigation and SVG figure helpers are adapted from [Henrik66/verity](https://github.com/Henrik66/verity/tree/5401363a81bef5faf9fe58992fbc11b4821d5600/site/public/bench) under [Apache 2.0](site/public/Apache-2.0.txt). The modified files retain their notices. Oxygen Mono is distributed under its [SIL Open Font License](site/public/oxygen-license.txt). Market observations, model output and third-party marks retain their respective terms.
-
-The optional narrated review draft uses `study.mp4` and `study.vtt` in the public directory. The page links the still image to the interactive replay if the draft is absent.
+The MIT license covers our original code. Modified report components by Henrik66 retain the [Apache 2.0 license](site/public/Apache-2.0.txt). Oxygen Mono is distributed under its [SIL Open Font License](site/public/oxygen-license.txt). Market data, model responses and third-party marks retain their respective terms.

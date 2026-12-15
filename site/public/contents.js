@@ -1,4 +1,4 @@
-// Adapted from Henrik66/verity, site/public/bench (Apache-2.0). Modified for s24 Bench trading data, December 2026. See Apache-2.0.txt.
+// Modified from Henrik66’s report components (Apache-2.0). Modified for s24 Bench trading data, December 2026. See Apache-2.0.txt.
 (() => {
   const $ = (id) => document.getElementById(id);
   const heads = [...document.querySelectorAll("main h2")].map((h) => ({
@@ -59,19 +59,3 @@
     spy();
   }
 })();
-// Review deployments include the narrated cut. The source checkout keeps a linked still.
-fetch("/study.mp4", { method: "HEAD" })
-  .then((response) => {
-    if (
-      !response.ok ||
-      !response.headers.get("content-type")?.startsWith("video/")
-    )
-      return;
-    const box = document.querySelector(".demo-video");
-    box.querySelector(".figure-img").innerHTML =
-      '<video controls playsinline preload="none" poster="/study.jpg" aria-label="s24 Bench study walkthrough" src="/study.mp4"><track kind="captions" src="/study.vtt" srclang="en" label="English"></video>';
-    box
-      .querySelector("figcaption")
-      .prepend("Study walkthrough · 2 min 39 sec. ");
-  })
-  .catch(() => {});

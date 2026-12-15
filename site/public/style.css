@@ -1,4 +1,4 @@
-/* Adapted from Henrik66/verity, site/public/bench (Apache-2.0). Modified for s24 Bench trading data, December 2026. See Apache-2.0.txt. */
+/* Modified from Henrik66’s report components (Apache-2.0). Modified for s24 Bench trading data, December 2026. See Apache-2.0.txt. */
 
 :root {
   --bg: #161616;
@@ -15,7 +15,7 @@
   --mono: "Oxygen Mono", monospace;
   --measure: 680px;
   --wide: 1100px;
-  --accent: #79a8ff;
+  --accent: #47d9c0;
   --surface: #1c1c1c;
   --pad: clamp(20px, 4vw, 48px);
   --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
@@ -114,7 +114,7 @@ button {
   display: none;
 }
 h1 .brand {
-  color: #ffda47;
+  color: #19f1c8;
   white-space: nowrap;
   display: block;
 }
@@ -1447,57 +1447,6 @@ details p {
 [data-by]:hover {
   color: var(--accent);
 }
-#filter {
-  display: none;
-}
-#ranges {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
-  gap: 22px;
-}
-#ranges strong {
-  display: block;
-  font-size: 15px;
-  margin-bottom: 10px;
-}
-.track {
-  height: 36px;
-  position: relative;
-  background: linear-gradient(
-    to right,
-    transparent calc(var(--zero) - 1px),
-    #666 var(--zero),
-    transparent calc(var(--zero) + 1px)
-  );
-}
-.track:before {
-  content: "";
-  height: 1px;
-  background: #404040;
-  position: absolute;
-  left: 5%;
-  right: 5%;
-  top: 50%;
-}
-.track span {
-  height: 2px;
-  background: #ddd;
-  position: absolute;
-  top: 50%;
-}
-.track button {
-  position: absolute;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  border: 1px solid var(--bg);
-  transform: translate(-50%, -50%);
-}
-.track button:hover,
-.track button:focus-visible {
-  outline: 2px solid white;
-  z-index: 1;
-}
 #matrix,
 #bars {
   position: relative;
@@ -1534,15 +1483,6 @@ details p {
   }
 }
 
-.demo-video video {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16/9;
-  background: #161616;
-}
-.demo-video .figure-img img {
-  aspect-ratio: 16/9;
-}
 #replay {
   height: 0;
 }
@@ -1551,4 +1491,75 @@ details p {
 }
 #content .fig-body select {
   max-width: 100%;
+}
+
+.brand img {
+  display: block;
+  width: min(370px, 82vw);
+  height: auto;
+  image-rendering: pixelated;
+  margin-left: -0.42em;
+}
+.video-placeholder {
+  border: 1px dashed #404040;
+  background: #191919;
+  border-radius: 12px;
+  aspect-ratio: 16/9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  color: #aaa;
+  font: 14px var(--font);
+}
+.video-placeholder span {
+  font-size: 30px;
+  color: var(--accent);
+}
+#ranges {
+  position: relative;
+}
+.fam[aria-pressed="true"] {
+  border-color: #eee;
+  color: white;
+}
+.fam i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+#bars .fsvg .t,
+#ranges .fsvg .t {
+  font-size: 12px;
+}
+#ranges g[role="button"] {
+  cursor: pointer;
+}
+#ranges g[role="button"]:focus-visible rect {
+  stroke: var(--accent);
+}
+.fsvg .legend-text {
+  font-size: 12px;
+  fill: #ccc;
+}
+#summary:empty {
+  display: none;
+}
+#figure-3 .fig-head,
+#figure-4 .fig-head {
+  padding: 0;
+}
+#bars,
+#ranges,
+#matrix {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+@media (max-width: 560px) {
+  #bars .fsvg .t,
+  #ranges .fsvg .t,
+  .fsvg .legend-text {
+    font-size: 10px;
+  }
 }

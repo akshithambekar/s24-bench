@@ -107,20 +107,43 @@ class TestBench(unittest.TestCase):
         ):
             ask(MODELS[1], {})
 
+    def test_tool_route(self):
+        model = MODELS[-1]
+        args = json.dumps(dict(action="hold", percent=0, reason="Wait"))
+        call = {"function": {"name": "submit_order", "arguments": args}}
+        result = dict(
+            model=model,
+            usage=dict(cost=0, total_tokens=23),
+            choices=[dict(message=dict(tool_calls=[call]))],
+        )
+        with patch("benchmark.__main__.get", return_value=result) as req:
+            self.assertEqual(
+                ask(model, {}, strategy="Trend")["decision"]["action"], "hold"
+            )
+            self.assertEqual(
+                req.call_args.args[1]["tools"][0]["function"]["name"], "submit_order"
+            )
+            self.assertIn(
+                "trend following", req.call_args.args[1]["messages"][0]["content"]
+            )
+
     def test_published(self):
         from pathlib import Path
 
-        from benchmark.__main__ import DATA, digest
+        from benchmark.__main__ import DATA, digest, AGENTS, STRATEGIES
 
         report = json.loads(Path("site/public/results.json").read_text())
         self.assertEqual(report["sha256"], digest(DATA))
         self.assertEqual(DATA.read_bytes(), Path("site/public/v1.json").read_bytes())
         keys = {(r["model"], r["scenario"], r["rep"]) for r in report["runs"]}
         self.assertEqual(len(keys), len(report["runs"]))
-        self.assertEqual(set(report["models"]), set(MODELS))
+        self.assertEqual(set(report["models"]), set(AGENTS))
+        self.assertEqual(len(AGENTS), 15)
+        self.assertEqual(report["strategies"], STRATEGIES)
+        self.assertEqual(len(keys), 48)
         for r in report["runs"]:
-            self.assertIn(r["model"], MODELS + ["Buy & hold"])
-            self.assertIn(r["rep"], [1, 2, 3])
+            self.assertIn(r["model"], list(AGENTS) + ["Buy & hold"])
+            self.assertEqual(r["rep"], 1)
             if r["model"] == "Buy & hold":
                 self.assertEqual(r["events"], baseline(validate()[r["scenario"]]))
             metrics = grade(validate()[r["scenario"]], r["events"], r["model"])

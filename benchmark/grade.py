@@ -1,7 +1,17 @@
 import json
 from pathlib import Path
 
-from .__main__ import DATA, MODELS, PROMPT, digest, observe, save, step, validate
+from .__main__ import (
+    AGENTS,
+    STRATEGIES,
+    DATA,
+    PROMPT,
+    digest,
+    observe,
+    save,
+    step,
+    validate,
+)
 
 
 def grade(w, events, model):
@@ -12,8 +22,9 @@ def grade(w, events, model):
         raise ValueError("Incomplete")
     for i, e in enumerate(events):
         if not base and (
-            e["model"] != model
-            or e["requested"] != model
+            e["model"] != AGENTS[model][0]
+            or e["requested"] != AGENTS[model][0]
+            or e["strategy"] != AGENTS[model][1]
             or e["cost"] != 0
             or e["observation"] != observe(w, i, cash, sol)
         ):
@@ -68,17 +79,30 @@ def export():
             )
 
         add("Buy & hold", 1, baseline(w))
-        for j, m in enumerate(MODELS):
-            for rep in range(3):
-                p = Path(f"work/{label}-{j}-{rep}.json")
-                if p.exists():
-                    events = json.loads(p.read_text())
-                    if len(events) == 21:
-                        add(m, rep + 1, events)
+        for j, m in enumerate(AGENTS):
+            p = Path(f"work/expanded/{label}-{j}-0.json")
+            if p.exists():
+                events = json.loads(p.read_text())
+                if len(events) == 21:
+                    add(m, 1, events)
     out = Path("site/public/results.json")
-    if out.exists() and len(json.loads(out.read_text())["runs"]) > len(runs):
-        raise SystemExit("Refusing to replace a larger report with a partial study")
-    save(out, dict(sha256=digest(DATA), models=MODELS, prompt=PROMPT, runs=runs))
+    if len(runs) != 3 * (len(AGENTS) + 1):
+        raise SystemExit("Incomplete study. Resume the runner before export.")
+    save(
+        out,
+        dict(
+            sha256=digest(DATA),
+            models=list(AGENTS),
+            agents=[
+                {"id": agent, "model": model, "strategy": strategy}
+                for agent, (model, strategy) in AGENTS.items()
+            ],
+            protocol="One run per agent per window. Each user message joins the strategy, prompt and observation JSON with newlines.",
+            strategies=STRATEGIES,
+            prompt=PROMPT,
+            runs=runs,
+        ),
+    )
     print(len(runs), "verified runs")
 
 

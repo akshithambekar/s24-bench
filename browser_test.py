@@ -40,7 +40,12 @@ if __name__ == "__main__":
                 page.locator("#mtoc button").click()
                 assert page.locator("#mtoc ol").is_visible()
                 page.locator("#mtoc button").click()
-            for n in [1, 2, 4]:
+            assert not page.locator("#data-2, #figure-2 button, video").count()
+            assert page.locator("h1 img").evaluate("e=>e.naturalWidth>0")
+            assert (
+                page.locator("link[rel=icon]").get_attribute("href") == "/favicon.svg"
+            )
+            for n in [1, 3, 4]:
                 toggle = page.locator(f"#figure-{n} .fig-tools button")
                 toggle.click()
                 assert page.locator(f"#data-{n} tbody tr").count() > 0
@@ -50,16 +55,23 @@ if __name__ == "__main__":
             with page.expect_download() as download:
                 page.locator("#csv").click()
             assert "net_return_pct" in download.value.path().read_text()
-            page.locator(".track button").first.click()
-            assert page.locator("#runs").input_value().startswith("Rising/")
+            total = page.locator("#ranking tr").count()
+            assert total == page.locator("#ranges g[role=button]").count()
+            page.locator("#families button").nth(1).click()
+            assert 0 < page.locator("#ranking tr").count() < total
+            page.locator("#families button").first.click()
+            assert page.locator("#ranking tr").count() == total
+            page.locator("#markets button").nth(2).click()
+            assert (
+                page.locator("#markets button").nth(2).get_attribute("aria-pressed")
+                == "true"
+            )
+            page.locator("#ranges g[role=button]").first.click()
+            assert page.locator("#runs").input_value().startswith("Falling/")
             page.locator("#inputDetails summary").click()
             assert page.locator("#candles tr").count() == 7
             page.locator("#chart").click()
             assert 1 < int(page.locator("input").input_value()) < 21
-            page.locator("#markets button").nth(2).click()
-            assert page.locator("#filter").input_value() == "Falling"
-            page.locator("#figure-3 .fig-tools button").click()
-            page.locator("#ranking button").first.click()
             page.locator("#play").click()
             page.wait_for_timeout(950)
             page.locator("#play").click()

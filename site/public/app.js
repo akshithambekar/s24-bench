@@ -6,12 +6,19 @@ const money = (x) =>
   });
 const pct = (x) => (x > 0 ? "+" : "") + x.toFixed(2) + "%";
 const date = (t) => new Date(t * 1000).toISOString().slice(0, 10);
-const name = (m) =>
+const modelName = (m) =>
   ({
     "nvidia/nemotron-3-ultra-550b-a55b:free": "Nemotron 3 Ultra",
     "nvidia/nemotron-3.5-lightning:free": "Nemotron 3.5 Lightning",
     "nvidia/nemotron-3.5-super-vl:free": "Nemotron 3.5 Super VL",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": "Nemotron 3 Nano",
+    "scaledown/toolcall:free": "ScaleDown",
   })[m] || m;
+const name = (m) => {
+  const [base, strategy] = m.split("#");
+  return modelName(base) + (strategy ? " · " + strategy : "");
+};
+
 const id = (r) => [r.scenario, r.model, r.rep].join("/");
 const portfolioColor = "#79a8ff",
   marketColor = "#bdbdbd";
@@ -42,46 +49,92 @@ async function load() {
   const { models, runs } = await fetch("/results.json").then((r) => r.json());
   const { windows } = await fetch("/v1.json").then((r) => r.json());
   const ai = runs.filter((r) => r.model !== "Buy & hold");
-  const pilot = ai.length !== 27;
+  const bases = [...new Set(models.map((m) => m.split("#")[0]))];
+  const scenarios = ["Rising", "Falling", "Sideways"];
+  const avg = (a, k = "net") => a.reduce((sum, x) => sum + x[k], 0) / a.length;
+  const base = runs.filter((r) => r.model === "Buy & hold");
+  const byMarket = (m, k) =>
+    avg(ai.filter((r) => r.model === m && r.scenario === k));
+  const leaders = models
+    .map((m) => ({ m, net: avg(ai.filter((r) => r.model === m)) }))
+    .sort((a, b) => b.net - a.net);
+  const best = leaders[0];
+  const mandates = [
+    ...new Set(models.map((m) => m.split("#")[1]).filter(Boolean)),
+  ];
+  $("#overview").textContent =
+    "We tested " +
+    models.length +
+    " trading agents across three 21-day SOL/USDC markets. " +
+    (mandates.length
+      ? "Each agent pairs one of " +
+        bases.length +
+        " free models with a strategy prompt. "
+      : "") +
+    "The study covers " +
+    ai.length +
+    " simulated runs and " +
+    ai.reduce((n, r) => n + r.events.length, 0) +
+    " decisions. Buy-and-hold starts with the same 10,000 USDC.";
+  $("#finding").textContent =
+    name(best.m) +
+    " led the agents with a mean net return of " +
+    pct(best.net) +
+    ". Buy-and-hold averaged " +
+    pct(avg(base)) +
+    ". These averages give each market equal weight.";
   $("#models").textContent =
-    "Free OpenRouter routes in this study — " +
-    models.join(", ") +
-    ". All are NVIDIA models.";
-  let by = "net",
-    direction = -1,
-    timer,
-    url;
+    "Free model routes: " +
+    bases.join(", ") +
+    ". " +
+    (mandates.length
+      ? "Strategy prompts: " +
+        mandates.join(", ") +
+        ". We ran each pairing once per market."
+      : "Each model ran three times per market.");
+  const winner = (k) =>
+    models.slice().sort((a, b) => byMarket(b, k) - byMarket(a, k))[0];
+  $("#outcomes").textContent = scenarios
+    .map(
+      (k) =>
+        name(winner(k)) +
+        " had the highest agent return in the " +
+        k.toLowerCase() +
+        " market (" +
+        pct(byMarket(winner(k), k)) +
+        ").",
+    )
+    .join(" ");
+  $("#contrast").textContent =
+    leaders.filter((x) => x.net > avg(base)).length +
+    " of " +
+    models.length +
+    " agents beat buy-and-hold on mean net return after costs.";
+  $("#summary").textContent = "";
+  let timer, url;
   const select = $("#runs"),
-    slider = $("input"),
-    filter = $("#filter");
+    slider = $("input");
   const first =
-    ai.find((r) => r.scenario === "Falling" && r.model.includes("lightning")) ||
+    ai.find((r) => r.scenario === "Falling" && r.model === best.m) ||
     ai[0] ||
     runs[0];
   for (const r of [...ai, ...runs.filter((r) => r.model === "Buy & hold")]) {
     select.add(
-      new Option(name(r.model) + " · " + r.scenario + " · " + r.rep, id(r)),
+      new Option(
+        name(r.model) +
+          " · " +
+          r.scenario +
+          (mandates.length ? "" : " · " + r.rep),
+        id(r),
+      ),
     );
   }
   select.value = new URLSearchParams(location.search).get("run") || id(first);
   if (!select.value) select.value = id(first);
-  slider.value =
-    new URLSearchParams(location.search).get("day") ||
-    (location.search.includes("run=") ? 21 : 14);
-  for (const option of filter.options) {
-    const button = document.createElement("button");
-    button.className = "fam";
-    button.textContent = option.value;
-    button.dataset.label = option.value;
-    button.onclick = () => {
-      filter.value = option.value;
-      filter.onchange();
-    };
-    $("#markets").append(button);
-  }
-  const plots = window.tradingFigures(runs, models, name, select);
+  slider.value = new URLSearchParams(location.search).get("day") || 21;
+  const plots = window.tradingFigures(runs, models, name, inspect);
   const csv = [
-    "model,market,trial,net_return_pct,max_drawdown_pct,trades,blocked,block_pct,tokens,seconds",
+    "agent,market,trial,net_return_pct,max_drawdown_pct,trades,blocked,block_pct,tokens,seconds",
     ...runs.map((r) =>
       [
         r.model,
@@ -106,122 +159,6 @@ async function load() {
     location.hash = "replay";
     $("#replay").scrollIntoView();
   }
-  function ranges() {
-    $("#ranges").replaceChildren();
-    for (const scenario of Object.keys(windows)) {
-      const card = document.createElement("div");
-      const title = document.createElement("strong");
-      title.textContent = scenario;
-      card.append(title);
-      const group = runs.filter((r) => r.scenario === scenario);
-      const values = group.map((r) => r.net);
-      const min = Math.floor(Math.min(...values, 0) / 5) * 5;
-      const max = Math.ceil(Math.max(...values, 0) / 5) * 5;
-      const x = (n) => 5 + (90 * (n - min)) / (max - min || 1);
-      for (const model of [...models, "Buy & hold"]) {
-        const trials = group.filter((r) => r.model === model);
-        if (!trials.length) continue;
-        const label = document.createElement("small");
-        label.textContent = name(model);
-        const track = document.createElement("div");
-        track.className = "track";
-        track.style.setProperty("--zero", x(0) + "%");
-        const line = document.createElement("span");
-        const positions = trials.map((r) => x(r.net));
-        line.style.left = Math.min(...positions) + "%";
-        line.style.width =
-          Math.max(...positions) - Math.min(...positions) + "%";
-        track.append(line);
-        for (const r of trials) {
-          const dot = document.createElement("button");
-          dot.title =
-            name(model) +
-            " · " +
-            scenario +
-            " · Trial " +
-            r.rep +
-            " · " +
-            pct(r.net);
-          dot.setAttribute("aria-label", dot.title);
-          dot.style.left = x(r.net) + "%";
-          dot.style.top =
-            50 + (trials.length === 1 ? 0 : (r.rep - 2) * 25) + "%";
-          dot.style.background = r.net >= 0 ? "#79a8ff" : "#eeeeee";
-          dot.onclick = () => inspect(r);
-          track.append(dot);
-        }
-        card.append(label, track);
-      }
-      const axis = document.createElement("small");
-      axis.className = "row";
-      axis.innerHTML = "<span>" + min + "%</span><span>" + max + "%</span>";
-      card.append(axis);
-      $("#ranges").append(card);
-    }
-  }
-  function table() {
-    ranges();
-    plots.update(filter.value);
-    document
-      .querySelectorAll("#markets button")
-      .forEach((b) =>
-        b.setAttribute("aria-pressed", b.dataset.label === filter.value),
-      );
-    const subset = runs.filter(
-      (r) => !filter.selectedIndex || r.scenario === filter.value,
-    );
-    const rows = [...new Set(subset.map((r) => r.model))].map((m) => {
-      const group = subset.filter((r) => r.model === m);
-      const sum = (k) => group.reduce((a, r) => a + r[k], 0);
-      return {
-        m,
-        group,
-        net: sum("net") / group.length,
-        drawdown: sum("drawdown") / group.length,
-        trades: sum("trades"),
-        blocks: sum("blocks"),
-      };
-    });
-    $("#summary").textContent = pilot
-      ? "Pilot · " +
-        ai.length +
-        " of 27 AI runs verified. Coverage varies by model. Compare within a market until the study is complete."
-      : "27 AI runs across three markets. Each model ran three times per market.";
-    $("#ranking").replaceChildren();
-    for (const r of rows.sort((a, b) => direction * (a[by] - b[by]))) {
-      const tr = $("#ranking").insertRow(),
-        b = document.createElement("button");
-      b.textContent = name(r.m) + " ↗";
-      b.onclick = () => inspect(r.group[0]);
-      tr.insertCell().append(b);
-      for (const v of [
-        pct(r.net),
-        r.drawdown.toFixed(2) + "%",
-        r.trades,
-        r.blocks + r.trades
-          ? ((100 * r.blocks) / (r.blocks + r.trades)).toFixed(1) + "%"
-          : "—",
-        r.group.length,
-      ])
-        tr.insertCell().textContent = v;
-    }
-  }
-  filter.onchange = () => {
-    table();
-    const r = [...ai, ...runs].find(
-      (r) => !filter.selectedIndex || r.scenario === filter.value,
-    );
-    select.value = id(r);
-    select.onchange();
-  };
-  document.querySelectorAll("[data-by]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        direction = by === b.dataset.by ? -direction : -1;
-        by = b.dataset.by;
-        table();
-      }),
-  );
   function render() {
     const r = runs.find((r) => id(r) === select.value),
       n = Number(slider.value),
@@ -317,8 +254,9 @@ async function load() {
     const peers = runs.filter(
       (x) => x.scenario === r.scenario && x.model === r.model,
     );
+    $("#trials").hidden = peers.length < 2;
     $("#trials").replaceChildren();
-    for (const trial of peers) {
+    for (const trial of peers.length > 1 ? peers : []) {
       const btn = document.createElement("button");
       btn.textContent = "Trial " + trial.rep + "   " + pct(trial.net);
       btn.setAttribute("aria-pressed", trial === r);
@@ -412,7 +350,6 @@ async function load() {
       $("#link").textContent = "URL updated";
     }
   };
-  table();
   download();
   render();
   const target = location.hash.slice(1) || location.pathname.split("/")[1];
