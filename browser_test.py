@@ -30,7 +30,7 @@ if __name__ == "__main__":
             )
             errors = []
             page.on("pageerror", lambda e, errors=errors: errors.append(str(e)))
-            page.goto(url)
+            page.goto(url + "v1.html")
             page.wait_for_selector("#chart polyline", timeout=5000)
             assert page.locator(".fig").count() == 4
             assert page.locator("#matrix svg, #bars svg").count() == 2

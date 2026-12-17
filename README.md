@@ -2,7 +2,7 @@
 
 <p align="center"><img src="site/public/bench-logo-light.svg" alt="s24 Bench" width="360"></p>
 
-s24 Bench compares 15 AI agents and buy-and-hold on the same historical SOL/USDC candles. It records each model input, action, explanation, risk decision, fill and closing balance. All trading is simulated.
+s24 Bench v2 compares ten model configurations and three baselines on three frozen historical SOL/USDC calendar windows. It records each model input, action, explanation, risk decision, fill and closing balance. All trading is simulated.
 
 This is the follow-on to [s24](https://github.com/akshithambekar/s24), winner of Best Use of Solana at HackFax x PatriotHacks 2026. Supported by a $1,000 MLH Solana Microgrant.
 
@@ -18,9 +18,13 @@ python -m unittest
 python -m http.server 8000 --bind 127.0.0.1 --directory site/public
 ```
 
-Open [the report](http://127.0.0.1:8000). Choose a market and strategy, play or scrub through the days, then expand the model inputs. Copy a replay link or download the current run. The full [study](site/public/results.json) includes the prompt, model IDs and dataset checksum.
+Open [the report](http://127.0.0.1:8000). Compare the three windows, select a replay, and play or scrub through its daily decisions. Expand the model inputs, copy a replay link, or download the current run. The [v2 study data](site/public/calendar-v2.json) includes the prompt, model IDs, dataset checksum and accepted ledgers.
 
-## Run fresh model evaluations
+The 90 model replays comprise five Ollama and five hosted configurations, each evaluated three times per window in May, June and July 2026, with 21 decisions per replay. The all-cash, buy-and-hold and seven-close baselines add nine deterministic replays. The report includes return after fees, drawdown, SOL exposure, blocked orders and head-to-head baseline comparisons. The [frozen v2 candles](datasets/calendar-v1.json) and dataset checksum make the simulator traceable; the filename denotes the dataset version, not the report.
+
+The [v1 archive](https://s24-bench.vercel.app/v1.html) retains the original 15-agent experiment and its separate [recorded data](site/public/results.json).
+
+## Re-run the original v1 evaluations
 
 Set **OPENROUTER_API_KEY** in your shell using your own key. Never put it into a web form, tracked file, or deployment. In PowerShell 7, use `$env:OPENROUTER_API_KEY = Read-Host -MaskInput`. In Bash, use `read -rs OPENROUTER_API_KEY && export OPENROUTER_API_KEY`.
 
@@ -36,7 +40,7 @@ python -m unittest
 - Each step writes an atomic checkpoint under ignored `work/`. The runner rejects incompatible balances or observations when resuming. Use a single writer. Export requires all 45 complete agent runs and three baselines. If a free route is busy, the runner defers that model and continues independent runs. Repeating the command resumes incomplete runs.
 - The site never calls a model. Archived ledger verification is deterministic. Fresh inference can change, even when the inputs are identical.
 
-## Study design
+## Original v1 study design
 
 The [frozen dataset](datasets/v1.json) contains daily open, high, low and close prices for wrapped SOL quoted in USDC from [GeckoTerminal](https://www.geckoterminal.com/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE). On December 14, 2026 we excluded the unfinished UTC day and selected three disjoint windows from the available history. We chose the highest 21-day open-to-close return, then the lowest remaining return, then the remaining return closest to zero. Each window reserves seven earlier candles. The upstream history rolls over. Use the committed snapshot and checksum to reproduce the study.
 
@@ -54,6 +58,7 @@ These scenarios are selected after observing returns. One pool, a fixed cost mod
 python -m pip install playwright==1.66.0
 python -m playwright install chromium --only-shell
 python browser_test.py
+python browser_test_v2.py
 ```
 
 The browser test uses a temporary loopback port. CI tests the published report on desktop and mobile without credentials. Deploy the static `site` directory with its Vercel configuration. No build command or environment variables are required.

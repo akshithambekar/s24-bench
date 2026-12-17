@@ -337,7 +337,7 @@ async function load() {
   $("#link").onclick = async () => {
     const link =
       location.origin +
-      "/?run=" +
+      "/v1.html?run=" +
       encodeURIComponent(select.value) +
       "&day=" +
       slider.value +
