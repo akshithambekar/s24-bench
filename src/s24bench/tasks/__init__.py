@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from math import isfinite
 
 from s24bench.contracts import Action
+from .learning import Checkpoint, matched_learning
 
 
 @dataclass(frozen=True)
