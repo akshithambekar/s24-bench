@@ -41,3 +41,16 @@ def test_incomplete_run_is_rejected():
     events, bars = fixture()
     with pytest.raises(ValueError):
         grade(events[:-1], bars)
+
+
+def test_reference_policies_are_frozen_and_seeded():
+    from s24bench.evaluation.references import buy_and_hold, cash, fixed, momentum, seeded_random
+    history, account = [], None
+    assert cash()(0, history, account).side == "hold"
+    assert fixed()(0, history, account).size == Decimal("0.5")
+    bh = buy_and_hold()
+    assert bh(0, history, account).size == Decimal("1")
+    assert bh(1, history, account).side == "hold"
+    assert momentum()(0, history, account).size == Decimal("0")
+    first, second = seeded_random(17), seeded_random(17)
+    assert [first(i, history, account) for i in range(3)] == [second(i, history, account) for i in range(3)]

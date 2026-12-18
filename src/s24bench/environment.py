@@ -40,7 +40,7 @@ def execute(account, action, bar, request_id):
             status, quantity, price, fee = "rejected", Decimal(0), Decimal(0), Decimal(0)
         else:
             status = "filled"
-            cash -= quantity * price + fee
+            cash = cash - quantity * price - fee
             sol += quantity
 
     updated = Account(cash=cash, sol=sol)

@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 
-from s24bench.sandbox import SandboxUnavailable, run_python
+from s24bench.sandbox import run_python
 from s24bench.workspace import Workspace
 
 
@@ -24,9 +24,18 @@ class WorkspaceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 workspace.restore({"files": {"memo": {"text": "changed", "sha256": "bad"}}})
 
-    def test_computation_fails_closed_without_isolation(self):
-        with self.assertRaises(SandboxUnavailable):
-            run_python("print('unsafe')")
+    def test_computation_allows_only_bounded_arithmetic(self):
+        self.assertEqual(run_python("(2 + 3) * 4"), 20)
+        for expression in ("__import__('os')", "2 ** 100", "1 / 0", "x + 1"):
+            with self.assertRaises(ValueError):
+                run_python(expression)
+
+    def test_workspace_quota(self):
+        with tempfile.TemporaryDirectory() as root:
+            workspace = Workspace(root, max_bytes=3)
+            workspace.write("small", "123")
+            with self.assertRaises(ValueError):
+                workspace.write("large", "1234")
 
 
 if __name__ == "__main__":
