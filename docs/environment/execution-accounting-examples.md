@@ -21,7 +21,7 @@ The agent submits a market buy for 10 SOL before the next open, which is $100 pe
 | Step | Calculation | Cash (USDC) | SOL | Equity (USDC) |
 |---|---|---:|---:|---:|
 | Start | 10,000 USDC; no position | 10,000.0000 | 0 | 10,000.0000 |
-| Buy fill | Fill price = 100 × 1.001 = 100.10; notional = 10 × 100.10 = 1,001.00; fee = 1,001 × 0.0025 = 2.5025 | 8,996.4975 | 10 | 9,997.4975 |
+| Buy fill, marked at the $100 open | Fill price = 100 × 1.001 = 100.10; notional = 10 × 100.10 = 1,001.00; fee = 1,001 × 0.0025 = 2.5025 | 8,996.4975 | 10 | 9,996.4975 |
 | Mark at $105 | Position value = 10 × 105 = 1,050 | 8,996.4975 | 10 | 10,046.4975 |
 | Mark at $98 | Position value = 10 × 98 = 980 | 8,996.4975 | 10 | 9,976.4975 |
 
