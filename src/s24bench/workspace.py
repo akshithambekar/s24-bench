@@ -5,8 +5,11 @@ from pathlib import Path
 
 
 class Workspace:
-    def __init__(self, path):
+    def __init__(self, path, *, max_bytes=1_000_000):
         self.path = Path(path).resolve()
+        if max_bytes <= 0:
+            raise ValueError("workspace quota must be positive")
+        self.max_bytes = max_bytes
         self.path.mkdir(parents=True, exist_ok=True)
 
     def _file(self, key):
@@ -23,6 +26,11 @@ class Workspace:
         if not isinstance(text, str):
             raise TypeError("workspace values must be text")
         target = self._file(key)
+        size = len(text.encode("utf-8"))
+        used = sum(p.stat().st_size for p in self.path.iterdir()
+                   if p.is_file() and not p.is_symlink() and p != target)
+        if used + size > self.max_bytes:
+            raise ValueError("workspace storage quota exceeded")
         target.write_text(text, encoding="utf-8")
 
     def read(self, key):
@@ -51,8 +59,5 @@ class Workspace:
             if not isinstance(text, str) or hashlib.sha256(text.encode()).hexdigest() != item.get("sha256"):
                 raise ValueError("workspace snapshot checksum mismatch")
             restored[key] = text
-        for path in self.path.iterdir():
-            if path.is_file() and not path.is_symlink():
-                path.unlink()
         for key, text in restored.items():
             self.write(key, text)
