@@ -13,7 +13,7 @@ def history(bars, time):
 
 
 def load_daily(path):
-    """Load calendar-v1 CSV rows, sorted by event time."""
+    """Load calendar-v1 JSON windows, sorted by event time."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     rows = [Bar(time=int(row[0]), open=Decimal(str(row[1])),
                 close=Decimal(str(row[4])), available=int(row[0]) + 86400)
