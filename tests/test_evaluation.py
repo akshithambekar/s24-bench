@@ -4,9 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from s24bench.contracts import Account, Action, Bar, decode_event
+from s24bench.contracts import Bar, decode_event
 from s24bench.evaluation.grader import grade
-from s24bench.environment import execute
 
 FIXTURE = Path(__file__).parent / "fixtures/pilot.jsonl"
 
