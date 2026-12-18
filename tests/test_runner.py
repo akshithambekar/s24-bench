@@ -44,3 +44,12 @@ class RunnerTest(unittest.TestCase):
         with self.assertRaises(TimeoutError):
             run(self.bars, timeout, self.path, settle=self.settle)
         self.assertEqual(json.loads(self.path.read_text())["status"], "incomplete")
+
+    def test_task_boundaries(self):
+        from s24bench.tasks import Task
+        forecast = Task("forecast", 2)
+        with self.assertRaises(ValueError):
+            forecast.brier(.75, self.bars, self.bars[1].time)
+        self.assertEqual(forecast.brier(.75, self.bars, self.bars[1].available), .0625)
+        with self.assertRaises(ValueError):
+            Task("allocation", 1).validate(self.events[0].action)
