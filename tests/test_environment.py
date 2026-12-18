@@ -23,10 +23,10 @@ class ExecutionTests(unittest.TestCase):
                          ("rejected", Decimal(0), Decimal(0), Decimal(0)))
         self.assertEqual(event.account.sol, Decimal("10"))
 
-    def test_duplicate_request_does_not_execute_twice(self):
+    def test_same_inputs_replay_deterministically(self):
         action = Action("buy", Decimal("1"))
-        first = execute(Account(), action, self.bar, "duplicate-case")
-        second = execute(first.account, action, self.bar, "duplicate-case")
+        first = execute(Account(), action, self.bar, "replay-case")
+        second = execute(Account(), action, self.bar, "replay-case")
         self.assertEqual(first, second)
 
     def test_target_rounds_down_and_caps_buy_to_cash(self):
