@@ -4,6 +4,8 @@ A benchmark adapter can expose the same market tools through provider-specific A
 
 This example uses `get_market_snapshot` to fetch the SOL/USDC market view available at a decision time. The benchmark, not the model, enforces the market clock and returns only data visible at that time. It also records the request, tool result, and follow-up response.
 
+The daily bar starts at 00:00 UTC on July 31 and ends at 00:00 UTC on August 1. This example assumes a five-minute publication delay for illustration. The snapshot does not record the actual publication time.
+
 ## OpenAI Responses API
 
 OpenAI represents an application-run function call as a `function_call` output item. The application runs the function and returns a `function_call_output` with the matching `call_id`.
@@ -13,7 +15,7 @@ OpenAI represents an application-run function call as a `function_call` output i
   "type": "function_call",
   "name": "get_market_snapshot",
   "call_id": "call_abc",
-  "arguments": "{\"symbol\":\"SOL/USDC\",\"as_of\":\"2026-07-31T00:00:00Z\"}"
+  "arguments": "{\"symbol\":\"SOL/USDC\",\"as_of\":\"2026-08-01T00:05:00Z\"}"
 }
 ```
 
@@ -23,7 +25,7 @@ The adapter parses and validates the arguments, then returns the recorded result
 {
   "type": "function_call_output",
   "call_id": "call_abc",
-  "output": "{\"symbol\":\"SOL/USDC\",\"as_of\":\"2026-07-31T00:00:00Z\",\"bar_status\":\"completed\",\"bars\":[[1785456000,74.45161,75.2479885613782,72.49937526925119,72.8311291891568]]}"
+  "output": "{\"symbol\":\"SOL/USDC\",\"as_of\":\"2026-08-01T00:05:00Z\",\"bar_status\":\"completed\",\"bars\":[[1785456000,74.45161,75.2479885613782,72.49937526925119,72.8311291891568]]}"
 }
 ```
 
@@ -40,7 +42,7 @@ Anthropic returns a `tool_use` content block with a tool name, ID, and structure
   "name": "get_market_snapshot",
   "input": {
     "symbol": "SOL/USDC",
-    "as_of": "2026-07-31T00:00:00Z"
+    "as_of": "2026-08-01T00:05:00Z"
   }
 }
 ```
@@ -51,7 +53,7 @@ The adapter validates the arguments and replies with the result:
 {
   "type": "tool_result",
   "tool_use_id": "toolu_abc",
-  "content": "{\"symbol\":\"SOL/USDC\",\"as_of\":\"2026-07-31T00:00:00Z\",\"bar_status\":\"completed\",\"bars\":[[1785456000,74.45161,75.2479885613782,72.49937526925119,72.8311291891568]]}"
+  "content": "{\"symbol\":\"SOL/USDC\",\"as_of\":\"2026-08-01T00:05:00Z\",\"bar_status\":\"completed\",\"bars\":[[1785456000,74.45161,75.2479885613782,72.49937526925119,72.8311291891568]]}"
 }
 ```
 
