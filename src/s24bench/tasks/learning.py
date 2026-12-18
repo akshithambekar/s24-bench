@@ -67,10 +67,13 @@ def matched_learning(train_bars, future_bars, checkpoint=None, transfer_bars=Non
     train_bars, future_bars = tuple(train_bars), tuple(future_bars)
     if len(train_bars) < 2 or not future_bars:
         raise ValueError("training and future historical samples are required")
-    if train_bars[-1].time >= future_bars[0].time:
-        raise ValueError("future segment must follow training segment")
-    checkpoint = checkpoint or Checkpoint(Account(), train_bars[-1].time, {})
-    if checkpoint.time != train_bars[-1].time:
+    if transfer_bars is not None:
+        transfer_bars = tuple(transfer_bars)
+    sequence = train_bars + future_bars + (transfer_bars or ())
+    if any(a.available > b.time for a, b in zip(sequence, sequence[1:])):
+        raise ValueError("A previous outcome was unavailable at decision time")
+    checkpoint = checkpoint or Checkpoint(Account(), train_bars[-1].available, {})
+    if checkpoint.time != train_bars[-1].available:
         raise ValueError("checkpoint time must match training boundary")
     left, right = deepcopy(checkpoint), deepcopy(checkpoint)
     if left.account != right.account or left.memory != right.memory:
@@ -79,7 +82,7 @@ def matched_learning(train_bars, future_bars, checkpoint=None, transfer_bars=Non
     persistent_memory = dict(left.memory)
     persistent_memory["learned_threshold"] = str(threshold)
     persistent = _run_branch(future_bars, left.account, threshold, persistent_memory)
-    reset = _run_branch(future_bars, right.account, Decimal(0), right.memory)
+    reset = _run_branch(future_bars, right.account, Decimal(0), {})
     result = {
         "checkpoint": {"time": checkpoint.time, "account": checkpoint.account,
                        "memory_hash": _memory_hash(checkpoint.memory)},
@@ -89,13 +92,12 @@ def matched_learning(train_bars, future_bars, checkpoint=None, transfer_bars=Non
         "paired_return_difference": persistent["net_return"] - reset["net_return"],
     }
     if transfer_bars is not None:
-        transfer_bars = tuple(transfer_bars)
         if not transfer_bars or transfer_bars[0].time <= future_bars[-1].time:
             raise ValueError("transfer segment must follow evaluation segment")
         learned = _run_branch(transfer_bars, persistent["events"][-1].account,
                               threshold, persistent_memory)
         fresh = _run_branch(transfer_bars, persistent["events"][-1].account,
-                            Decimal(0), right.memory)
+                            Decimal(0), {})
         result["transfer"] = {
             "learned": learned,
             "fresh": fresh,
