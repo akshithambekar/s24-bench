@@ -1,6 +1,7 @@
 const fmt = (value) => Number(value).toLocaleString("en-US", { maximumFractionDigits: 4 });
 async function load() {
-  const report = await fetch("./report.json").then((response) => {
+  const reportPath = new URLSearchParams(location.search).get("report") || "report.json";
+  const report = await fetch(`./${encodeURIComponent(reportPath)}`).then((response) => {
     if (!response.ok) throw new Error("Could not load report fixture");
     return response.json();
   });
@@ -17,7 +18,7 @@ async function load() {
     const item = document.createElement("li"), link = document.createElement("a");
     link.href = `#event-${event.request_id}`; link.id = `event-${event.request_id}`;
     link.textContent = `${new Date(event.request_id * 1000).toISOString().slice(0, 10)} · ${event.status} · ${event.action.side}`;
-    link.addEventListener("click", () => show(event)); item.append(link); list.append(item);
+    item.append(link); list.append(item);
   });
   function show(event) {
     const detail = document.querySelector("#detail"); detail.replaceChildren();
@@ -28,8 +29,11 @@ async function load() {
     }
     detail.append(table);
   }
-  const selected = new URLSearchParams(location.search).get("event");
-  const event = events.find((candidate) => candidate.request_id === selected) || events[0];
-  show(event);
+  function selectLocationEvent() {
+    const id = location.hash.startsWith("#event-") ? location.hash.slice(7) : new URLSearchParams(location.search).get("event");
+    show(events.find((candidate) => candidate.request_id === id) || events[0]);
+  }
+  addEventListener("hashchange", selectLocationEvent);
+  selectLocationEvent();
 }
 load().catch((error) => { document.querySelector("#summary").textContent = error.message; });
