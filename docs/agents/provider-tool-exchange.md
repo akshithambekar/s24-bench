@@ -23,7 +23,7 @@ The adapter parses and validates the arguments, then returns the recorded result
 {
   "type": "function_call_output",
   "call_id": "call_abc",
-  "output": "{\"symbol\":\"SOL/USDC\",\"as_of\":\"2026-07-31T00:00:00Z\",\"bar_status\":\"completed\",\"bars\":[[1785369600,72.83,74.1,72.5,73.9]]}"
+  "output": "{\"symbol\":\"SOL/USDC\",\"as_of\":\"2026-07-31T00:00:00Z\",\"bar_status\":\"completed\",\"bars\":[[1785456000,74.45161,75.2479885613782,72.49937526925119,72.8311291891568]]}"
 }
 ```
 
@@ -51,7 +51,7 @@ The adapter validates the arguments and replies with the result:
 {
   "type": "tool_result",
   "tool_use_id": "toolu_abc",
-  "content": "{\"symbol\":\"SOL/USDC\",\"as_of\":\"2026-07-31T00:00:00Z\",\"bar_status\":\"completed\",\"bars\":[[1785369600,72.83,74.1,72.5,73.9]]}"
+  "content": "{\"symbol\":\"SOL/USDC\",\"as_of\":\"2026-07-31T00:00:00Z\",\"bar_status\":\"completed\",\"bars\":[[1785456000,74.45161,75.2479885613782,72.49937526925119,72.8311291891568]]}"
 }
 ```
 
