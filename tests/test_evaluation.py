@@ -1,0 +1,44 @@
+import json
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+
+from s24bench.contracts import Account, Action, Bar, decode_event
+from s24bench.evaluation.grader import grade
+from s24bench.environment import execute
+
+FIXTURE = Path(__file__).parent / "fixtures/pilot.jsonl"
+
+
+def fixture():
+    rows = [json.loads(line) for line in FIXTURE.read_text().splitlines()]
+    bars = [Bar(row["bar"]["time"], Decimal(row["bar"]["open"]),
+                Decimal(row["bar"]["close"]), row["bar"]["available"]) for row in rows]
+    events = [decode_event(json.dumps({"bar": row["bar"], "action": row["action"],
+        "account": row["account"], "request_id": row["request_id"], "status": row["status"],
+        "quantity": row["quantity"], "price": row["price"], "fee": row["fee"],
+        "equity": row["equity"]})) for row in rows]
+    return events, bars
+
+
+def test_fixture_replays_and_grades():
+    events, bars = fixture()
+    metrics = grade(events, bars)
+    assert metrics["final_equity"] == 9976.4975
+    assert metrics["rejected"] == 1
+    assert metrics["fees"] == 2.5025
+    assert metrics["max_drawdown"] > 0
+
+
+def test_tampered_fill_is_rejected():
+    events, bars = fixture()
+    events[0] = events[0].__class__(**{**events[0].__dict__, "quantity": Decimal("9")})
+    with pytest.raises(ValueError):
+        grade(events, bars)
+
+
+def test_incomplete_run_is_rejected():
+    events, bars = fixture()
+    with pytest.raises(ValueError):
+        grade(events[:-1], bars)
