@@ -1,5 +1,6 @@
 """Small agent interfaces and offline provider adapters for the pilot."""
 from collections.abc import Callable, Mapping, Sequence
+import json
 
 from s24bench.contracts import Action
 
@@ -40,8 +41,28 @@ class OfflineAdapter:
 
 
 class OpenAICompatibleAdapter(OfflineAdapter):
-    """Offline fixture adapter for OpenAI-compatible request shapes."""
+    """Parse and dispatch OpenAI function-call JSON without a network client."""
+
+    def dispatch(self, call_json, tools, *, remaining_calls):
+        if remaining_calls <= 0:
+            raise ProviderExhausted("tool-call budget exhausted")
+        call = json.loads(call_json)
+        name = call["function"]["name"]
+        arguments = json.loads(call["function"].get("arguments", "{}"))
+        if name not in tools:
+            raise ValueError("unknown tool")
+        return tools[name](**arguments)
 
 
 class NativeAdapter(OfflineAdapter):
-    """Offline fixture adapter for native provider request shapes."""
+    """Parse and dispatch native tool-use JSON without a network client."""
+
+    def dispatch(self, call_json, tools, *, remaining_calls):
+        if remaining_calls <= 0:
+            raise ProviderExhausted("tool-call budget exhausted")
+        call = json.loads(call_json)
+        name = call["name"]
+        arguments = call.get("input", {})
+        if name not in tools:
+            raise ValueError("unknown tool")
+        return tools[name](**arguments)

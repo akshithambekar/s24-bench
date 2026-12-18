@@ -21,6 +21,19 @@ class AgentTests(unittest.TestCase):
             with self.assertRaises(ProviderExhausted):
                 adapter.exchange({"tool": "history"})
 
+    def test_provider_call_shapes_dispatch_with_budget(self):
+        tools = {"get_market_history": lambda asset: [asset]}
+        cases = [
+            (NativeAdapter, '{"name":"get_market_history","input":{"asset":"SOL"}}'),
+            (OpenAICompatibleAdapter,
+             '{"function":{"name":"get_market_history","arguments":"{\\"asset\\":\\"SOL\\"}"}}'),
+        ]
+        for adapter_type, payload in cases:
+            adapter = adapter_type([])
+            self.assertEqual(adapter.dispatch(payload, tools, remaining_calls=1), ["SOL"])
+            with self.assertRaises(ProviderExhausted):
+                adapter.dispatch(payload, tools, remaining_calls=0)
+
 
 if __name__ == "__main__":
     unittest.main()
