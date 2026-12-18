@@ -1,0 +1,9 @@
+{
+  "manifest": {"model": "scripted-fixture", "scenario": "synthetic-sol-usdc", "trials": 1, "periods": 1},
+  "metrics": {"net_return": -0.00235025, "max_drawdown": 0.0069655, "final_equity": 9976.4975, "fees": 2.5025, "rejected": 1},
+  "events": [
+    {"request_id":"86400","status":"filled","action":{"side":"buy","size":"10"},"quantity":"10","price":"100.10","fee":"2.5025","equity":"10046.4975","bar":{"time":86400,"open":"100","close":"105"}},
+    {"request_id":"172800","status":"rejected","action":{"side":"sell","size":"11"},"quantity":"0","price":"0","fee":"0","equity":"10046.4975","bar":{"time":172800,"open":"100","close":"105"}},
+    {"request_id":"259200","status":"held","action":{"side":"hold","size":"0"},"quantity":"0","price":"0","fee":"0","equity":"9976.4975","bar":{"time":259200,"open":"100","close":"98"}}
+  ]
+}
