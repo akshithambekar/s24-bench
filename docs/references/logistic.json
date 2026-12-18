@@ -1,0 +1,43 @@
+{
+  "model": {
+    "available": 1780012800,
+    "bias": -0.016275932668299353,
+    "training_hash": "e02f02195f0090b142124cc29b3bf43e9aec7fd0a3f58960c9676147448ddec4",
+    "weight": 0.08676290390042003
+  },
+  "periods": {
+    "2026-06": {
+      "manifest": {
+        "bars_sha256": "4117ffacd10387822d13a8848f65c15c21790db5ab338189c96177decc93e960",
+        "model": "logistic-control",
+        "periods": 1,
+        "scenario": "2026-06",
+        "trials": 1
+      },
+      "metrics": {
+        "fees": 247.2171847185227,
+        "final_equity": 9761.06010906165,
+        "max_drawdown": 0.05198102045501146,
+        "net_return": -0.023893989093835163,
+        "rejected": 0
+      }
+    },
+    "2026-07": {
+      "manifest": {
+        "bars_sha256": "a4279345793613fc359afef2d25fcc9079460b093ab704b9d55f2502892f2da8",
+        "model": "logistic-control",
+        "periods": 1,
+        "scenario": "2026-07",
+        "trials": 1
+      },
+      "metrics": {
+        "fees": 306.723589128258,
+        "final_equity": 10189.415762240898,
+        "max_drawdown": 0.052926371481168126,
+        "net_return": 0.01894157622408976,
+        "rejected": 0
+      }
+    }
+  },
+  "track": "reference"
+}
