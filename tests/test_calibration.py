@@ -16,6 +16,12 @@ class SyntheticQuoteCalibrationTests(unittest.TestCase):
         self.assertEqual(report["mean_absolute_price_error"], "0.10")
         self.assertFalse(report["comparisons"][1]["matched"])
 
+    def test_no_silent_timestamp_truncation_or_invalid_price(self):
+        row = {"time": 1, "size": "1", "price": "100"}
+        for bad in [dict(row, time=1.9), dict(row, price="0"), dict(row, size="NaN")]:
+            with self.assertRaises(ValueError):
+                compare_quotes([row], [bad])
+
     def test_duplicate_quote_key_rejected(self):
         quotes = [{"time": 1, "size": "0.5", "price": "2"},
                   {"time": 1, "size": "0.50", "price": "3"}]

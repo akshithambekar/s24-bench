@@ -8,6 +8,17 @@ or historical calibration.
 from decimal import Decimal
 
 
+def _key(row):
+    timestamp = row["time"]
+    size = Decimal(str(row["size"]))
+    price = Decimal(str(row["price"]))
+    if type(timestamp) is not int:
+        raise ValueError("Timestamp must be integer UTC seconds")
+    if not size.is_finite() or not size or not price.is_finite() or price <= 0:
+        raise ValueError("Expected signed nonzero SOL quantity and positive price")
+    return timestamp, size
+
+
 def compare_quotes(fills, quotes):
     """Compare fills to exact-time, exact-size quote observations.
 
@@ -17,14 +28,14 @@ def compare_quotes(fills, quotes):
     """
     indexed = {}
     for quote in quotes:
-        key = (int(quote["time"]), Decimal(str(quote["size"])))
+        key = _key(quote)
         if key in indexed:
             raise ValueError("Duplicate quote timestamp and size")
         indexed[key] = quote
 
     comparisons = []
     for fill in fills:
-        key = (int(fill["time"]), Decimal(str(fill["size"])))
+        key = _key(fill)
         quote = indexed.get(key)
         if quote is None:
             comparisons.append({"time": key[0], "size": str(key[1]), "matched": False})
