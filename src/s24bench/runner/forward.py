@@ -84,3 +84,35 @@ class PaperSchedule:
             event = execute(account, action, bar, str(bar.time))
             db.execute("UPDATE slots SET event=? WHERE opening=?", (encode(event), bar.time))
             return event
+
+
+def main():
+    import argparse
+    from pathlib import Path
+    from s24bench.contracts import Bar
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("database", type=Path)
+    parser.add_argument("schedule", type=Path, help="JSON array of UTC opening seconds")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("status")
+    submit = commands.add_parser("submit")
+    submit.add_argument("opening", type=int)
+    submit.add_argument("side", choices=["buy", "sell", "hold", "target"])
+    submit.add_argument("size", type=Decimal, nargs="?", default=Decimal(0))
+    commands.add_parser("ingest").add_argument("observation", type=Path)
+    args = parser.parse_args()
+    schedule = PaperSchedule(args.database, json.loads(args.schedule.read_text()))
+    if args.command == "submit":
+        print(schedule.submit(args.opening, Action(args.side, args.size)))
+    elif args.command == "ingest":
+        data = json.loads(args.observation.read_text(), parse_float=Decimal)
+        bar = Bar(data["time"], Decimal(data["open"]), Decimal(data["close"]), data["available"])
+        print(encode(schedule.ingest(bar)))
+    else:
+        schedule.expire()
+        print(json.dumps(schedule.receipts(), indent=2))
+
+
+if __name__ == "__main__":
+    main()
