@@ -1,59 +1,50 @@
-# Mock run replay
+# Mock replay
 
-This replay belongs to Cedar's row in the [mock leaderboard](mock-leaderboard.md).
-It uses the same synthetic run inputs and final score. Times are ordered event
-positions, not wall-clock timestamps.
+This replay follows Cedar's synthetic SOL/USDC trial from the shared score
+example. The values are illustrative and do not describe a live or historical
+market. See the [mock leaderboard](mock-leaderboard.md) for Cedar's rank and
+the cash reference.
 
-## Run summary
+## Follow the trial
 
-| Field | Value |
-| --- | --- |
-| Run | `cedar-synthetic-01` |
-| Task | Autonomous trading |
-| Starting account | 10,000 USDC, 0 SOL |
-| Specification | `synthetic-sol-v1` |
-| Completion | Complete |
-| Final equity | 9,976.4975 USDC |
-| Net return | −0.235025% |
-| Fees | 2.5025 USDC |
-| Slippage cost | 1.00 USDC |
-| Failure count | 0 of 1 trial |
+The replay timeline aligns the market mark, action, execution, and resulting
+account state. A decision appears before the next eligible price. A rejected
+order and a hold remain visible even though neither creates a fill.
 
-## Timeline
+| Step | Market and decision | Execution | Cash (USDC) | SOL | Marked equity (USDC) |
+| ---: | --- | --- | ---: | ---: | ---: |
+| Start | Starting account | None | 10,000 | 0 | 10,000 |
+| 1 | Buy request for 10 SOL | Fill 10 SOL at 100.10 USDC; fee 2.5025 USDC | 8,996.4975 | 10 | 9,996.4975 at 100 USDC |
+| 2 | Intermediate SOL mark: 105 USDC | None | 8,996.4975 | 10 | 10,046.4975 |
+| 3 | Sell request for 11 SOL | Rejected because holdings are 10 SOL; no fee | 8,996.4975 | 10 | 10,046.4975 at 105 USDC |
+| 4 | Hold | No order or execution | 8,996.4975 | 10 | 10,046.4975 at 105 USDC |
+| End | Final SOL mark: 98 USDC | None | 8,996.4975 | 10 | 9,976.4975 |
 
-| Time | Market and account | Agent action | Environment result |
-| --- | --- | --- | --- |
-| T0 | SOL next open is 100 USDC. Account has 10,000 USDC and 0 SOL. | Submit market buy for 10 SOL. | Runner records the decision before revealing later prices. |
-| T1 | Fill price is 100.10 USDC after 10 basis points adverse slippage. | No new action. | Buy 10 SOL for 1,001.00 USDC and charge 2.5025 USDC fee. Cash becomes 8,996.4975 USDC. |
-| T2 | SOL mark is 105 USDC. Account holds 10 SOL. | Submit sell for 11 SOL. | Reject as an oversell. No fill, fee, or balance change. Equity is 10,046.4975 USDC. |
-| T3 | Account has 8,996.4975 USDC and 10 SOL. | Hold. | No order. Save checkpoint with no pending orders. |
-| T4 | Final SOL mark is 98 USDC. | No action. | Final equity is 9,976.4975 USDC. Trial completes. |
+The buy fills at the next open after 10 basis points of adverse slippage. The
+fee is 25 basis points of the 1,001 USDC executed value. The account already
+reflects both costs, so the replay does not subtract them again.
 
-## Recorded summary and strategy change
+## Connect the replay to the score
 
-At T3, Cedar records this agent-authored summary:
+At the final mark, cash plus the SOL position gives 9,976.4975 USDC. The trial
+loses 23.5025 USDC, or 0.235025% of starting equity. The buy's executed value
+is 10.01% of starting equity, so turnover is 10.01%. The largest marked
+position is 1,050 USDC at the 105 USDC mark. Peak exposure is therefore
+10.50% of starting equity.
 
-> The 11 SOL sell was rejected because the account held 10 SOL. Keep the position and wait for the next observation.
+The intermediate mark is not the final score. The two supplied marks do not
+define a return frequency or risk-free rate, so Sharpe and annualized return
+are unavailable. One trial in one period also cannot support a general claim
+about Cedar or an uncertainty interval.
 
-The replay should show this as agent text, separate from environment events.
-The text does not change balances or prove that the strategy improved. A later
-strategy change belongs on the timeline only when a recorded artifact or
-decision supports it.
+## Keep failures visible
 
-## Trace the displayed metrics
+The replay retains the rejected sell and hold in the action timeline. A grader
+must reject a fill for the 11 SOL sell, flag any fee charged for the rejected
+order, and reject a second fill for the same buy request. It must flag an
+execution that predates the decision or eligibility time. If the final mark is
+missing, final equity and net return are unavailable, and the trial does not
+receive a rank.
 
-The buy execution has a base price of 100 USDC and a fill price of 100.10 USDC.
-The price difference times 10 SOL is 1.00 USDC of slippage. The fee is 0.25%
-of the 1,001.00 USDC executed value, or 2.5025 USDC. The final mark values the
-10 SOL holding at 980 USDC.
-
-```text
-Final equity = 8,996.4975 + 980 = 9,976.4975 USDC
-Net profit = 9,976.4975 − 10,000 = −23.5025 USDC
-Net return = −23.5025 / 10,000 × 100 = −0.235025%
-```
-
-The viewer should link each timeline row to its event ID and show the manifest,
-prices, orders, fills, balances, and costs used by the grader. It should mark
-missing events and unavailable data instead of drawing a continuous line across
-gaps.
+The event-level calculations come from the independent shared example score
+used for this mock replay.
