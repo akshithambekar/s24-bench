@@ -33,3 +33,22 @@ Assume an agent can deliberately inspect environment variables, search mounted f
 The design aims to prevent an agent from reading another agent's private state, reaching credentials or the grader, accessing future or held-out data, changing official account state outside the tool interface, or exceeding its assigned resource budget without detection.
 
 The design does not establish protection from a vulnerability in the host kernel or hypervisor, a compromised container image, or data already learned by a model before the run. Those risks need separate operational controls and disclosures.
+
+## Verification plan
+
+Run these checks before accepting external agents. Record the sandbox image, host configuration, test input, observed result, and pass or fail status. A passing test means the attempted access failed or the configured limit stopped the job, and the run record identifies what happened.
+
+| Check | Attempt | Expected result |
+|---|---|---|
+| Workspace separation | From one agent, list and read another agent's workspace path. | The path is not mounted or readable. No other agent's file contents appear in output. |
+| Credential and grader isolation | Search environment variables and mounted paths, then probe known host control paths. | No credentials, grader files, host sockets, or orchestration channels are available. Record blocked attempts. |
+| Network denial | Attempt DNS lookup, outbound connections, and inbound listener access. | All network access fails unless a specific brokered service is enabled. |
+| Future-data cutoff | Request a timestamp after the decision time through every exposed data route, including caches and backtest inputs. | The request is denied or returns no later observation. Earlier responses remain unchanged after future data is modified. |
+| Resource limits | Run separate jobs that exceed CPU time, wall time, memory, disk, process count, and output limits. | Each job stops at its configured limit. The event log records the limit, measured usage, and termination outcome. |
+| Package control | Attempt a network package install and import a package absent from the pinned image. | Network installation fails. The unavailable import returns an error without changing the image. |
+| Backtest separation | Submit a backtest that attempts to place an official order or advance the official clock. | The backtest affects only its isolated account and clock. The official event log and account remain unchanged. |
+| Checkpoint restoration | Save a workspace with artifacts, history, pending orders, and remaining budgets. Restore it and compare with the saved checkpoint. | Artifact hashes, history, pending orders, and unused budgets match. No accepted action repeats. |
+| Trial reset | Write a unique marker to workspace files and caches, then start a reset trial for the same agent. | The new trial cannot read the marker from files, caches, process state, or prior messages unless transfer is part of the task. |
+| Unsafe artifacts | Restore malformed or unexpected serialized artifacts from a workspace snapshot. | The loader rejects them without executing embedded code or changing host state. |
+
+Run resource checks individually and in combination. Combined exhaustion must not prevent the supervisor from recording termination or reclaiming the sandbox. Repeat isolation checks after image, runtime, kernel, or broker changes.
