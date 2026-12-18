@@ -5,7 +5,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -41,10 +41,13 @@ if __name__ == "__main__":
             assert page.locator("#events li").count() == len(report["events"])
             event = report["events"][1]
             page.locator(f'a[href="#event-{event["request_id"]}"]').click()
-            assert f"Event {event['request_id']}" in page.locator("#detail h3").inner_text()
+            expect(page.locator("#detail h3")).to_contain_text(f"Event {event['request_id']}")
             page.go_back()
+            expect(page.locator("#detail h3")).to_contain_text(
+                f"Event {report['events'][0]['request_id']}"
+            )
             page.go_forward()
-            assert f"Event {event['request_id']}" in page.locator("#detail h3").inner_text()
+            expect(page.locator("#detail h3")).to_contain_text(f"Event {event['request_id']}")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert not errors, errors
             page.screenshot(path=f"/tmp/pilot-{width}.png")
