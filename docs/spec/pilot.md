@@ -1,0 +1,11 @@
+# Historical pilot contract
+
+Use Python 3.12 with PYTHONPATH=src. All package modules live under s24bench. Values use Decimal with default precision 28. Times are UTC Unix seconds. A decision at bar.time sees only earlier bars available by that time. Execute immediately after the decision at that open. One action per bar. Final valuation uses close without liquidation.
+
+- market.history(bars, time) returns available bars. market.load_daily(path) returns sorted Bar rows from calendar-v1.json, available at time + 86400.
+- environment.execute(account, action, bar, request_id) returns Event. Quantity is signed SOL. Price is open times 1.001 or 0.999. Fee is abs(quantity) * price * 0.0025. Reject unaffordable explicit orders in full. Target size is a fraction of opening equity. Desired SOL = (cash + sol * open) * size / open. Cap buys at cash / (price * 1.0025). Round absolute target trade quantity down to 8 decimals. Zero trade is held. Held and rejected events carry zero price, fee and quantity. Equity = cash + sol * close after execution.
+- evaluation.grade(events, bars) independently verifies the full ledger against trusted bars and returns a JSON-ready dict with numeric net_return, max_drawdown (positive fraction), final_equity, fees, rejected. Start at Account(). Invalid or incomplete runs raise ValueError and remain in trial counts. No official rank for incomplete cohorts.
+- runner.run(bars, decide, checkpoint) returns list[Event]. checkpoint is a pathlib.Path. decide(time, history, account) returns Action. Request IDs are str(bar.time). Resume only matching inputs.
+- workspace.Workspace(path) supports write(key, text), read(key), snapshot() returning JSON data, restore(snapshot). agents.scripted(actions) returns a decide callable. No external requests required.
+- Reports consume JSON with keys metrics (grade output), events (list of parsed encode(event) objects), manifest (object with model, scenario, trials, periods). Preserve additional fields. Pilot uses one trial per report.
+- On provider timeout or exhaustion stop and record incomplete status. No automatic retries of accepted orders. Checkpoints must retain action history, input fingerprint and agent state where applicable. Fixed scripts have no hidden state. No untrusted code on the host.
